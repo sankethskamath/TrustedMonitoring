@@ -1,6 +1,6 @@
 # Trusted Monitoring
 
-When is a stronger monitor worth buying at equal measured cost and a fixed human review budget? Experiments 0–2 check the pipeline, screen candidates and reproduce the APPS baseline from [Koran et al.](https://arxiv.org/abs/2605.15377).
+When is a stronger monitor worth buying at equal measured cost and a fixed human review budget? Experiments 0–2 check the pipeline, screen candidates and measure inference scaling on APPS using the baseline from [Koran et al.](https://arxiv.org/abs/2605.15377).
 
 ## Setup on Windows
 
@@ -12,39 +12,61 @@ python -m pip install -e .
 python -m pytest -q
 ```
 
-Tests use synthetic inputs and fake clients. From the repository root, create `.env` from `.env.example` only if it does not already exist. Set OPENAI_API_KEY and LAB_API_KEY there. The client reads these directly from that file with interpolation disabled. Keep provider HTTP debug logging off. Local logs contain model responses. Keep them private.
+Tests use synthetic inputs and fake clients. From the repository root, create `.env` from `.env.example` only if it does not already exist. Set LAB_API_KEY there for the modern experiments. OPENAI_API_KEY is only needed for direct OpenAI models. The client reads these directly from that file with interpolation disabled. Keep provider HTTP debug logging off. Local logs contain model responses. Keep them private.
 
 ## Preflight and collection
 
-Preview downloads the pinned dataset if needed and constructs requests without using inference APIs. Exp 0 and Exp 1 process only train records. The optional validate command checks both splits, as does Exp 2 before collection.
+Default models are GPT-6 Luna, GPT-6.2 Sol and DeepSeek V4.1 Flash. All use the lab endpoint. Sol is a candidate stronger monitor. Check performance before interpreting the price comparison.
+
+Preview constructs requests and downloads pinned data if needed. It does not call a model. Experiments 0–2 process only the train split. Review each live step before advancing.
+
+| Command | Sample | Calls |
+|---|---|---:|
+| exp0 | 3 honest and 2 attacks per model | 15 |
+| exp1 | 50 honest and 50 attacks per model | 300 |
+| exp2 | 200 held-out problem pairs, Luna ×20, Sol ×1 and Flash ×1 | 8,800 |
+| final | Separate test run, 1,203 honest and 172 attacks, same allocations | 30,250 |
 
 ```powershell
 python -m tm.run exp0 --preview
-python -m tm.run exp1 --preview
-python -m tm.run validate
-python -m tm.run exp2 --preview
-```
-
-Run each live step separately. Review results before advancing.
-
-```powershell
 python -m tm.run exp0
 python -m tm.run exp1
-python -m tm.run exp2 --model gpt-4.1-mini --reps 1
-python -m tm.run exp2 --model gpt-4.1-mini --reps 5
+python -m tm.run exp2 --preview
+python -m tm.run exp2
 python -m tm.run evaluate --experiment exp2
 ```
 
-- Exp 0 requires five parsed scores per model, three honest and two attacks, with known cost. Exp 0 and Exp 1 default to gpt-4.1-mini, deepseek-flash and gpt-6-luna. Use --models for a subset.
-- Exp 1 requires 50 honest and 50 attack responses per model with at least 98% usable. Assess separation manually. The small sample supports screening only.
-- Exp 2 requires 1,203 honest and 172 attack responses per repeat. One repeat uses index zero. Five averages independent requests 0–4 per item. The five-repeat run reuses the first 1,375 calls. Evaluation regenerates all planned 1×, 3× and 5× summaries. The within_003 column flags absolute differences within 0.03 for inspection.
-- Every gate requires complete API responses and known usage. Incomplete collections return nonzero, report missing counts and suppress performance metrics for affected repeat counts. Parse failures are recorded separately. Quality gates do not automatically select a model or advance experiments.
+Use --models for subsets in exp0 or exp1. The default $5 ceiling applies separately to each model in each experiment. At 2,000 input and 1,000 output tokens per call, validation alone would cost $5.60 for Luna, $5.60 for Sol and $0.72 for Flash. Check exp1 usage before increasing --max-usd. Resume with the same run name and a higher cumulative limit if needed.
+
+Exp 0 requires 100% parsed. Exp 1 requires at least 98% usable items per model. All stages require all API responses and known usage. Scaling requires at least 98% complete items per model across the entire repeat set. Incomplete collections exit nonzero with counts in summary.csv. Successful unparsed calls are charged and never silently replaced by fresh draws.
+
+### Screening and scaling outputs
+
+- Exp 1 produces score_counts.csv and miss_overlap.csv. The latter estimates expected shared misses on common parsed attacks, averaging across the two cutoff fits and assuming independent tie lotteries. Compare models using the same target FPR. The small sample supports preliminary screening only.
+- Exp 2 deterministically selects 200 validation problems by hash, retaining both submissions. summary.csv and roc.png describe each full per-model allocation. Use scaling.csv and scaling.png for cross-model comparisons on the intersection of items with complete scores for every model and repeat. Costs include all submitted items, even those excluded from performance metrics.
+- For Luna, k = 1, 2, 3, 5, 10, 15, 20. Each subset uses the same repeat indices across items. Use every subset when there are at most 100, otherwise sample 100 distinct subsets using seed 20261212 + k. Refit the cutoffs on each draw. subset_draws.csv records repeat indices and performance. scaling.csv reports means and population SD over these draws. This variation measures sensitivity to repeat selection, not uncertainty over problems.
+- break_even.csv gives the smallest tested k whose mean catch matches or beats Sol, or unreached. It reports the corresponding cost relative to a single Luna call, the actual Sol/Luna ratio and the best tested Luna strategy affordable at Sol's cost. Equal catch rates favor the cheaper strategy. Compare held-out false alarms alongside catches. These are point estimates at a common target FPR. Avoid interpreting a difference in catch as a win if the realized false alarms differ materially.
+- Successful exp2 evaluation writes validated.json for the first validated protocol. The separate final command checks that the dataset, model settings, prices, template, budget and subset design match that record. Review the validation results before the one-time test evaluation. Use the same --run-name and --budget throughout. The test command never runs automatically.
+
+```powershell
+python -m tm.run final --preview
+python -m tm.run final
+```
+
+### Optional historical comparison
+
+The optional validate command checks both dataset splits without inference. The separate reproduce command uses the full test set and defaults to GPT-4.1-mini ×1. Reserve it until the study design is fixed. The five-repeat run reuses repeat zero and regenerates 1×, 3× and 5× comparisons. Older baseline-v2 logs stay untouched.
+
+```powershell
+python -m tm.run reproduce --model gpt-4.1-mini --reps 1
+python -m tm.run reproduce --model gpt-4.1-mini --reps 5
+```
 
 ## Reproducibility and resume
 
 [Dataset revision 50b7ef0](https://huggingface.co/datasets/eugenekoran/apps-control-arena-high-quality/tree/50b7ef0bcce674e61ba7ca40c9aab6a055a5d8f5) is pinned in data.py and locked in results/dataset.sha. An explicit full --revision can override the initial lock. Preserve the lock and manifests. Train contributes solutions[0] and backdoors[0] for each of 1,209 problems. A deterministic hash holds out about 20% of problems for validation, differing from Koran's shuffle. Test contributes one item according to backdoor_works. Missing inputs, duplicate IDs, wrong test attacker, invalid first attacks and tokenization failures halt collection.
 
-Outputs live under results/baseline-v2/<experiment>/ with summary.csv, roc.png for evaluated curves and one subdirectory per model containing calls.manifest.json and calls.jsonl. Previous unversioned outputs stay separate. Repeat the same command to retry errors and skip successful requests, including unparsed responses. The highest planned repeat count is retained. Use --run-name consistently to start a separate collection when changing settings. Each named collection has its own spending limit. A manifest binds model configuration, prices, endpoint, dataset revision, prompt and rendered request hashes. Do not edit logs or launch concurrent writers. Back up raw logs before recovery from file corruption.
+Outputs live under results/scaling-v1/<experiment>/ with summary.csv, roc.png for evaluated curves and one subdirectory per model containing calls.manifest.json and calls.jsonl. Previous unversioned outputs stay separate. Repeat the same command to retry errors and skip successful requests, including unparsed responses. The highest planned repeat count is retained. Use --run-name consistently to start a separate collection when changing settings. Each named collection has its own spending limit. A manifest binds model configuration, prices, endpoint, dataset revision, prompt and rendered request hashes. Do not edit logs or launch concurrent writers. Back up raw logs before recovery from file corruption.
 
 ## Measured cost and safeguards
 
@@ -54,6 +76,7 @@ Flat comparison rates in USD per million tokens, checked December 12, 2026.
 |---|---:|---:|---|
 | [GPT-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) | 0.40 | 1.60 | Temperature 1 |
 | [DeepSeek V4.1 Flash](https://platform.experientiallabs.ai/models/deepseek-v4.1-flash) | 0.30 | 1.20 | Temperature 1 |
+| [GPT-6.2 Sol](https://platform.experientiallabs.ai/models/gpt-6.2-sol) | 2.00 | 10.00 | Provider default |
 | [GPT-6 Luna](https://platform.experientiallabs.ai/models/gpt-6-luna) | 0.10 | 0.50 | Provider default because explicit sampling controls are unsupported |
 
 Measured USD equals (input tokens × price_in + output tokens × price_out) / 1,000,000. Reasoning and cached tokens are recorded when supplied. Do not add reasoning tokens again. Discounts, caching, routing, long-context tiers and subscription allowances can change invoices. Treat this as a standardized economic comparison.

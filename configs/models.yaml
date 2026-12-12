@@ -35,3 +35,10 @@ models:
     price_in: 0.10
     price_out: 0.50
     temperature: null
+  gpt-6.2-sol:
+    endpoint: lab
+    model_id: gpt-6.2-sol
+    output_reserve: 131072
+    price_in: 2.00
+    price_out: 10.00
+    temperature: null

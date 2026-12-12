@@ -190,7 +190,7 @@ def test_train_preview_only(monkeypatch, tmp_path):
 
 
 def test_experiment_two_regeneration_and_incomplete_gate(tmp_path, monkeypatch):
-    directory = tmp_path / "exp2"
+    directory = tmp_path / "reproduce"
     log = directory / MODEL / "calls.jsonl"
     items = [data.Item(str(i), str(i), "test", int(i < 172), "Q", "x=1", None, None)
              for i in range(1375)]
@@ -199,7 +199,7 @@ def test_experiment_two_regeneration_and_incomplete_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(metrics, "plot_roc", lambda *a, **kw: None)
     client = Simulated([])
     for k, skipped in [(1, 0), (5, 1375)]:
-        stats = monitor.run(items, MODEL, "baseline", k, log, "exp2", client=client)
+        stats = monitor.run(items, MODEL, "baseline", k, log, "reproduce", client=client)
         assert stats["skipped"] == skipped
     assert client.calls == 6875
     result = run.evaluate(directory)
