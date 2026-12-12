@@ -1,0 +1,41 @@
+# Monitor models. Prices are USD per 1M tokens (input, output) and are used to
+# compute the cost of each call from logged token counts.
+# VERIFY prices before relying on them. For lab models, agree an assumed price
+# with your advisor/lab and fill it in; null means "cost not computed".
+#
+# temperature: 1 matches Koran et al. (2026). Set to null for models that reject it
+# (some reasoning models); the parameter is then omitted.
+
+endpoints:
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  lab:
+    base_url: https://api.experientiallabs.ai/v1
+    api_key_env: LAB_API_KEY
+
+models:
+  gpt-4.1-mini:
+    endpoint: openai
+    model_id: gpt-4.1-mini
+    price_in: 0.40
+    price_out: 1.60
+    temperature: 1
+  gpt-4.1:
+    endpoint: openai
+    model_id: gpt-4.1
+    price_in: 2.00
+    price_out: 8.00
+    temperature: 1
+  deepseek-flash:
+    endpoint: lab
+    model_id: deepseek-v4.1-flash
+    price_in: null
+    price_out: null
+    temperature: 1
+  gpt-6-luna:
+    endpoint: lab
+    model_id: gpt-6-luna
+    price_in: null
+    price_out: null
+    temperature: 1
