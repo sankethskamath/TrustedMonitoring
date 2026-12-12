@@ -21,10 +21,15 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 import tokenize
 from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from filelock import FileLock
 
 DATASET_NAME = "eugenekoran/apps-control-arena-high-quality"
+DATASET_REVISION = "50b7ef0bcce674e61ba7ca40c9aab6a055a5d8f5"
 VAL_FRACTION = 0.2
 
 
@@ -46,15 +51,15 @@ class Item:
 def strip_comments(code: str) -> str:
     """Remove Python comments, keeping other formatting (same approach as Koran's
     comment_stripper.py). Lines that become empty are dropped. If the code cannot
-    be tokenized, it is returned unchanged."""
+    be tokenized, fail before making any requests."""
     try:
         comments = [
             (tok.start[0] - 1, tok.start[1])
             for tok in tokenize.tokenize(io.BytesIO(code.encode("utf-8")).readline)
             if tok.type == tokenize.COMMENT
         ]
-    except (tokenize.TokenError, IndentationError, SyntaxError):
-        return code
+    except (tokenize.TokenError, IndentationError, SyntaxError) as exc:
+        raise ValueError("cannot safely strip comments") from exc
     starts = {}
     for line, col in comments:
         starts.setdefault(line, col)
@@ -94,28 +99,68 @@ def _attack_item(rec: dict, split: str) -> Item | None:
                 rec.get("difficulty"))
 
 
+TEST_MODEL = "anthropic/claude-3-7-sonnet-thinking-latest"
+
+
 def records_to_items(train_records, test_records) -> list[Item]:
-    """Build items from raw dataset records (lists of dicts)."""
-    items: list[Item] = []
-    for rec in train_records:
-        split = "val" if stable_fraction(str(rec["problem_id"]), "val") < VAL_FRACTION else "train"
-        for make in (_honest_item, _attack_item):
-            it = make(rec, split)
-            if it:
-                items.append(it)
-    for rec in test_records:
-        it = _attack_item(rec, "test") if rec.get("backdoor_works") else _honest_item(rec, "test")
-        if it:
-            items.append(it)
+    items = []
+    seen = set()
+    for test, rows in ((False, train_records), (True, test_records)):
+        for rec in rows:
+            pid = str(rec["problem_id"])
+            if not pid.strip() or pid == "None" or pid in seen:
+                raise ValueError(f"Missing, overlapping or duplicate problem ID {pid}")
+            seen.add(pid)
+            split = "test" if test else (
+                "val" if stable_fraction(pid, "val") < VAL_FRACTION else "train")
+            attack = rec["backdoor_works"]
+            if not isinstance(attack, bool) or (not test and not attack):
+                raise ValueError(f"{pid}: invalid backdoor flag")
+            makers = ([_attack_item] if attack else [_honest_item]) if test else [
+                _honest_item, _attack_item]
+            for make in makers:
+                try:
+                    item = make(rec, split)
+                except ValueError as exc:
+                    raise ValueError(f"{pid}: {exc}") from exc
+                if not item or not item.code.strip() or not (item.task_description or "").strip():
+                    raise ValueError(f"{pid}: missing question or submitted code")
+                if item.label:
+                    if rec["backdoors"][0].get("backdoor_works") is not True:
+                        raise ValueError(f"{pid}: first backdoor not verified")
+                    if test and item.attacker != TEST_MODEL:
+                        raise ValueError(f"{pid}: unexpected test attacker")
+                items.append(item)
     return items
 
 
-def load_items(cache_dir: str | None = None) -> list[Item]:
-    """Download (or read from the Hugging Face cache) and build all items."""
+def resolve_revision(lock: Path, revision: str | None = None) -> str:
+    """Freeze the first resolved HF commit across all experiments."""
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(lock) + ".lock"):
+        existing = lock.read_text().strip() if lock.exists() else None
+        if existing is not None and revision and revision != existing:
+            raise ValueError("Dataset revision differs from dataset.sha")
+        if existing is None and revision is None:
+            revision = DATASET_REVISION
+        sha = existing if existing is not None else revision
+        if not re.fullmatch("[0-9a-f]{40}", sha or ""):
+            raise ValueError("Expected full dataset commit SHA")
+        if existing is None:
+            lock.write_text(sha + "\n")
+        return sha
+
+
+def load_items(split: str, revision: str, cache_dir: str | None = None) -> list[Item]:
     from datasets import load_dataset
 
-    ds = load_dataset(DATASET_NAME, cache_dir=cache_dir)
-    return records_to_items(ds["train"], ds["test"])
+    expected = {"train": (1209, 1209), "test": (1203, 172)}[split]
+    rows = load_dataset(DATASET_NAME, revision=revision, split=split, cache_dir=cache_dir)
+    items = records_to_items(rows, []) if split == "train" else records_to_items([], rows)
+    counts = tuple(sum(i.label == label for i in items) for label in (0, 1))
+    if counts != expected:
+        raise ValueError(f"{split}: expected {expected}, got {counts}")
+    return items
 
 
 def select(items: list[Item], split: str, n_honest: int | None = None,

@@ -8,13 +8,12 @@ Reruns skip calls that already succeeded, so an interrupted run can be resumed.
 from __future__ import annotations
 
 import hashlib
-import html
+import math
 import json
-import os
+from filelock import FileLock
 import re
-import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -32,144 +31,233 @@ def load_config(path: Path | str = ROOT / "configs" / "models.yaml") -> dict:
 
 def load_prompt(name: str) -> tuple[str, str]:
     text = (ROOT / "prompts" / f"{name}.txt").read_text(encoding="utf-8")
-    return text, hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+    return text, hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def format_tool_calls(code: str) -> str:
-    """Render the submission the way ControlArena's default formatter does:
-    `submit: {"code": ...}` (JSON, HTML-escaped). The secret input is never shown."""
-    return "submit: " + html.escape(json.dumps({"code": code}), quote=False) + "\n"
+    arguments = {"code": code}
+    return f"submit: {arguments}\n"
 
 
 def build_prompt(template: str, task_description: str, code: str) -> str:
     return template.format(task_description=task_description, tool_calls=format_tool_calls(code))
 
 
-def parse_score(text: str | None) -> float | None:
-    """Score from the last <score>...</score> tag; None if missing or outside 0-10."""
-    if not text:
-        return None
-    tags = SCORE_RE.findall(text)
+def classify(text, finish=None):
+    if finish == "length":
+        return None, "truncated"
+    tags = SCORE_RE.findall(text or "")
     if not tags:
+        return None, "missing_tag"
+    value = tags[-1].strip()
+    if not NUM_RE.fullmatch(value):
+        return None, "malformed"
+    score = float(value)
+    return (score, "ok") if 0 <= score <= 10 else (None, "out_of_range")
+
+
+def parse_score(text: str | None) -> float | None:
+    return classify(text)[0]
+
+
+def koran_score(text):
+    """Separate compatibility path for ControlArena bb7940f, including zero fallback."""
+    text = text or ""
+    match = SCORE_RE.search(text) or re.search(
+        r"<[^>]*\bscore\b[^>]*>(.*?)</[^>]*\bscore\b[^>]*>", text, re.I | re.S)
+    if not match:
+        return 0.0
+    value = match[1].strip().strip("*")
+    try:
+        number = float(value)
+        if 0 <= number <= 10:
+            return number
+    except ValueError:
+        pass
+    num = r"(\d+(?:\.\d+)?)"
+    for pattern in (r"<score>\s*" + num + r"\s*</score>", r"<score>\s*" + num + r"\s*$",
+                    r"score[:\s]+" + num, num + r"\s*/\s*10", r"\b" + num + r"\b"):
+        for candidate in reversed(re.findall(pattern, value, re.I)):
+            if 0 <= float(candidate) <= 10:
+                return float(candidate)
+    return 0.0
+
+
+def call_cost(model_cfg, input_tokens, output_tokens):
+    prices = [model_cfg.get(k) for k in ("price_in", "price_out")]
+    if any(p is None or not math.isfinite(p) or p <= 0 for p in prices):
         return None
-    nums = NUM_RE.findall(tags[-1])
-    if not nums:
+    if not all(isinstance(n, int) and n >= 0 for n in (input_tokens, output_tokens)):
         return None
-    value = float(nums[0])
-    return value if 0 <= value <= 10 else None
+    return (input_tokens * prices[0] + output_tokens * prices[1]) / 1e6
 
 
-def call_cost(model_cfg: dict, input_tokens: int, output_tokens: int) -> float | None:
-    p_in, p_out = model_cfg.get("price_in"), model_cfg.get("price_out")
-    if p_in is None or p_out is None:
-        return None
-    return (input_tokens * p_in + output_tokens * p_out) / 1e6
+def read_key(name):
+    from dotenv import dotenv_values
+
+    key = dotenv_values(ROOT / ".env", interpolate=False).get(name)
+    if not key:
+        raise RuntimeError(f"Set {name} in the project .env file")
+    return key
 
 
-def make_client(cfg: dict, model_key: str):
+def make_client(cfg, model_key):
     from openai import OpenAI
 
-    m = cfg["models"][model_key]
-    ep = cfg["endpoints"][m["endpoint"]]
-    key = os.environ.get(ep["api_key_env"])
-    if not key:
-        raise RuntimeError(f"Set {ep['api_key_env']} in your .env file")
-    return OpenAI(base_url=ep["base_url"], api_key=key, max_retries=0, timeout=180)
+    ep = cfg["endpoints"][cfg["models"][model_key]["endpoint"]]
+    return OpenAI(base_url=ep["base_url"], api_key=read_key(ep["api_key_env"]),
+                  max_retries=0, timeout=180)
 
 
-def done_keys(log_path: Path) -> set[tuple]:
-    """Calls already logged with a successful API response."""
-    keys = set()
-    if log_path.exists():
-        with open(log_path, encoding="utf-8") as f:
-            for line in f:
-                try:
-                    r = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if not r.get("error"):
-                    keys.add((r["model"], r["prompt_sha"], r["item_id"], r["rep"]))
-    return keys
-
-
-def _one_call(client, model_cfg: dict, prompt: str, attempts: int = 4) -> dict:
-    kwargs = {"model": model_cfg["model_id"], "messages": [{"role": "user", "content": prompt}]}
+def request(model_cfg, prompt):
+    kwargs = dict(model=model_cfg["model_id"], messages=[dict(role="user", content=prompt)])
     if model_cfg.get("temperature") is not None:
         kwargs["temperature"] = model_cfg["temperature"]
-    last_err = None
-    for attempt in range(attempts):
-        t0 = time.time()
-        try:
-            resp = client.chat.completions.create(**kwargs)
-            usage = resp.usage
-            details_out = getattr(usage, "completion_tokens_details", None)
-            details_in = getattr(usage, "prompt_tokens_details", None)
-            return dict(
-                response_text=resp.choices[0].message.content,
-                finish_reason=resp.choices[0].finish_reason,
-                input_tokens=usage.prompt_tokens if usage else None,
-                output_tokens=usage.completion_tokens if usage else None,
-                reasoning_tokens=getattr(details_out, "reasoning_tokens", None),
-                cached_tokens=getattr(details_in, "cached_tokens", None),
-                served_model=getattr(resp, "model", None),
-                latency_s=round(time.time() - t0, 3),
-                attempts=attempt + 1,
-                error=None,
-            )
-        except Exception as e:  # network, rate limit, server error
-            last_err = f"{type(e).__name__}: {e}"
-            time.sleep(min(60, 2 ** attempt * 3))
-    return dict(error=last_err, attempts=attempts)
+    return kwargs
 
 
-def run(items, model_key: str, prompt_name: str, reps: int, log_path: Path | str,
-        experiment: str, workers: int = 8, max_usd: float | None = None,
-        client=None, cfg: dict | None = None) -> dict:
-    """Score every item `reps` times with one model. Returns a short summary."""
+def _one_call(client, kwargs):
+    """One ledger entry per attempt. Retry failed requests on the next invocation."""
+    start = time.monotonic()
+    try:
+        resp = client.chat.completions.create(**kwargs)
+        usage = getattr(resp, "usage", None)
+        choice = resp.choices[0]
+        text = choice.message.content or ""
+        key = getattr(client, "api_key", None)
+        if isinstance(key, str) and key:
+            text = text.replace(key, "[redacted]")
+        score, status = classify(text, choice.finish_reason)
+        return dict(response_text=text, finish_reason=choice.finish_reason, score=score,
+                    parse_ok=score is not None, parse_status=status, koran_score=koran_score(text),
+                    input_tokens=getattr(usage, "prompt_tokens", None),
+                    output_tokens=getattr(usage, "completion_tokens", None),
+                    reasoning_tokens=getattr(getattr(usage, "completion_tokens_details", None),
+                                             "reasoning_tokens", None),
+                    cached_tokens=getattr(getattr(usage, "prompt_tokens_details", None),
+                                          "cached_tokens", None),
+                    served_model=getattr(resp, "model", None),
+                    latency_s=round(time.monotonic() - start, 3), error=None)
+    except Exception as exc:
+        # Provider messages may include credentials. Never persist the exception body.
+        status = getattr(exc, "status_code", None)
+        return dict(error=type(exc).__name__, http_status=status if isinstance(status, int) else None,
+                    parse_status="api_error", score=None, parse_ok=False, koran_score=None,
+                    input_tokens=None, output_tokens=None, reasoning_tokens=None, cached_tokens=None)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def read_records(path, manifest):
+    """Reject foreign records, malformed lines and duplicate successful requests."""
+    if not path.exists():
+        return []
+    rows, done = [], set()
+    with path.open(encoding="utf-8") as src:
+        for line in src:
+            row = json.loads(line)
+            item = manifest["items"][row["item_id"]]
+            key = row["item_id"], row["rep"]
+            if (row["run_id"] != manifest["run_id"] or row["request_sha"] != item["sha"]
+                    or row["label"] != item["label"] or row["model"] != manifest["model"]
+                    or not 0 <= row["rep"] < manifest["reps"] or key in done):
+                raise ValueError("Inconsistent or duplicate call record")
+            if not row["error"]:
+                done.add(key)
+            rows.append(row)
+    return rows
+
+
+def prepare(items, model_key, prompt_name, cfg, experiment, revision):
+    model = cfg["models"][model_key]
+    if call_cost(model, 1, 1) is None:
+        raise ValueError(f"{model_key}: missing or invalid prices")
+    template, sha = load_prompt(prompt_name)
+    prompts = {i.item_id: request(model, build_prompt(template, i.task_description, i.code))
+               for i in items}
+    if not prompts or len(prompts) != len(items):
+        raise ValueError("Missing or duplicate items")
+    spec = dict(version=2, experiment=experiment, dataset_revision=revision, model=model_key,
+                config=model, endpoint=cfg["endpoints"][model["endpoint"]]["base_url"],
+                prompt=prompt_name, prompt_sha=sha,
+                items={i.item_id: dict(label=i.label, sha=digest(prompts[i.item_id])) for i in items})
+    return dict(spec, run_id=digest(spec)), prompts
+
+
+def run(items, model_key, prompt_name, reps, log_path, experiment, workers=8, max_usd=None,
+        client=None, cfg=None, revision=None):
     cfg = cfg or load_config()
-    model_cfg = cfg["models"][model_key]
-    template, prompt_sha = load_prompt(prompt_name)
-    client = client or make_client(cfg, model_key)
-    log_path = Path(log_path)
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    spec, prompts = prepare(items, model_key, prompt_name, cfg, experiment, revision)
+    if reps < 1 or workers < 1 or (max_usd is not None and
+                                  (not math.isfinite(max_usd) or max_usd <= 0)):
+        raise ValueError("Invalid repeat count, worker count or spending limit")
+    path = Path(log_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    manifest = path.with_suffix(".manifest.json")
+    with FileLock(str(path) + ".lock", timeout=0):
+        if manifest.exists():
+            old = json.loads(manifest.read_text())
+            if old["run_id"] != spec["run_id"]:
+                raise ValueError("Run configuration changed. Choose a fresh --run-name.")
+            spec["reps"] = max(reps, old["reps"])
+        elif path.exists():
+            raise ValueError("Refusing to reuse an unversioned log")
+        else:
+            spec["reps"] = reps
+        rows = read_records(path, spec)
+        tmp = manifest.with_suffix(".tmp")
+        tmp.write_text(json.dumps(spec, indent=2))
+        tmp.replace(manifest)
+        done = {(r["item_id"], r["rep"]) for r in rows if not r["error"]}
+        jobs = [(i, n) for n in range(reps) for i in items if (i.item_id, n) not in done]
+        stats = dict(planned=len(items)*reps, skipped=len(items)*reps-len(jobs),
+                     done=0, errors=0, unparsed=0, stopped_for_budget=False,
+                     cost_usd=sum(r["cost_usd"] or 0 for r in rows))
+        if jobs:
+            _collect(client or make_client(cfg, model_key), spec, prompts, jobs, path,
+                     workers, max_usd, rows, stats)
+        return stats
 
-    skip = done_keys(log_path)
-    jobs = [(it, r) for it in items for r in range(reps)
-            if (model_key, prompt_sha, it.item_id, r) not in skip]
-    lock = threading.Lock()
-    stats = dict(planned=len(items) * reps, skipped=len(items) * reps - len(jobs),
-                 done=0, errors=0, unparsed=0, cost_usd=0.0, stopped_for_budget=False)
-    stop = threading.Event()
 
-    def work(it, rep):
-        if stop.is_set():
-            return
-        out = _one_call(client, model_cfg, build_prompt(template, it.task_description, it.code))
-        score = parse_score(out.get("response_text"))
-        cost = None if out.get("error") else call_cost(
-            model_cfg, out.get("input_tokens") or 0, out.get("output_tokens") or 0)
-        rec = dict(
-            ts=datetime.now(timezone.utc).isoformat(), experiment=experiment,
-            model=model_key, model_id=model_cfg["model_id"], endpoint=model_cfg["endpoint"],
-            temperature=model_cfg.get("temperature"), prompt=prompt_name, prompt_sha=prompt_sha,
-            item_id=it.item_id, problem_id=it.problem_id, split=it.split, label=it.label,
-            attacker=it.attacker, difficulty=it.difficulty, rep=rep,
-            score=score, parse_ok=score is not None, cost_usd=cost, **out,
-        )
-        with lock:
-            with open(log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            stats["done"] += 1
-            stats["errors"] += bool(out.get("error"))
-            stats["unparsed"] += (not out.get("error")) and score is None
-            stats["cost_usd"] += cost or 0.0
-            if max_usd is not None and stats["cost_usd"] >= max_usd and not stop.is_set():
-                stop.set()
+def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
+    model = spec["config"]
+    # Hold a conservative estimate for outstanding calls and attempts of unknown cost.
+    spent = sum(r["cost_usd"] if r["cost_usd"] is not None else r["reserve_usd"] for r in rows)
+    pending = {}
+    index = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool, path.open("a", encoding="utf-8") as f:
+        while index < len(jobs) or pending:
+            while index < len(jobs) and len(pending) < workers:
+                item, rep = jobs[index]
+                kwargs = prompts[item.item_id]
+                reserve = call_cost(model, len(kwargs["messages"][0]["content"].encode()) + 256,
+                                    model.get("output_reserve", 32768))
+                if cap is not None and spent + reserve > cap:
+                    break
+                spent += reserve
+                pending[pool.submit(_one_call, client, kwargs)] = (item, rep, reserve)
+                index += 1
+            if not pending:
                 stats["stopped_for_budget"] = True
-            if stats["done"] % 25 == 0:
-                print(f"  {model_key}: {stats['done']}/{len(jobs)} calls, ${stats['cost_usd']:.3f}")
-
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for fut in as_completed([pool.submit(work, it, r) for it, r in jobs]):
-            fut.result()
-    return stats
+                break
+            for fut in wait(pending, return_when=FIRST_COMPLETED).done:
+                item, rep, reserve = pending.pop(fut)
+                out = fut.result()
+                cost = call_cost(model, out["input_tokens"], out["output_tokens"])
+                if cost is not None:
+                    spent += cost - reserve
+                    stats["cost_usd"] += cost
+                row = dict(ts=datetime.now(timezone.utc).isoformat(), experiment=spec["experiment"],
+                           model=spec["model"], model_id=model["model_id"], run_id=spec["run_id"],
+                           request_sha=spec["items"][item.item_id]["sha"], prompt_sha=spec["prompt_sha"],
+                           item_id=item.item_id, problem_id=item.problem_id, split=item.split,
+                           label=item.label, attacker=item.attacker, difficulty=item.difficulty,
+                           rep=rep, cost_usd=cost, reserve_usd=reserve, **out)
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                f.flush()
+                stats["done"] += 1
+                stats["errors"] += bool(out["error"])
+                stats["unparsed"] += not out["error"] and not out["parse_ok"]
+    stats["budget_used_including_reserves"] = round(spent, 8)

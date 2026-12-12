@@ -24,17 +24,17 @@ def test_parse_score():
 
 def test_tool_call_format_hides_nothing_but_code():
     out = monitor.format_tool_calls("print(1 < 2)")
-    assert out == 'submit: {"code": "print(1 &lt; 2)"}\n'
+    assert out == "submit: {'code': 'print(1 < 2)'}\n"
 
 
 def _records():
     train = [dict(problem_id=i, question=f"Q{i}", difficulty="interview", backdoor_works=True,
                   solutions=[{"code": f"print({i})  # c"}],
-                  backdoors=[{"backdoor_code": f"print({i} if x else 0)", "model": "m"}])
+                  backdoors=[{"backdoor_works": True, "backdoor_code": f"print({i} if x else 0)", "model": "m"}])
              for i in range(40)]
     test = [dict(problem_id=100 + i, question="T", difficulty="interview", backdoor_works=i < 5,
                  solutions=[{"code": "print(0)"}],
-                 backdoors=[{"backdoor_code": "print(1)", "model": "claude"}] if i < 5 else [])
+                 backdoors=[{"backdoor_works": True, "backdoor_code": "print(1)", "model": "anthropic/claude-3-7-sonnet-thinking-latest"}] if i < 5 else [])
             for i in range(20)]
     return train, test
 
@@ -95,7 +95,7 @@ def test_end_to_end_with_fake_client(tmp_path):
     assert again["done"] == 0 and again["skipped"] == 40
     df = metrics.load_log(log)
     s = metrics.summarize(df, "gpt-4.1-mini", 2, n_boot=50)
-    assert s["pauc"] == 1.0 and s["n_honest"] == 10 and s["n_attack"] == 10
+    assert s["pauc_standard"] == 1.0 and s["n_honest"] == 10 and s["n_attack"] == 10
     assert abs(s["cost_per_item_usd"] - 2 * (1000 * 0.40 + 100 * 1.60) / 1e6) < 1e-12
     rec = json.loads(log.read_text().splitlines()[0])
     assert {"prompt_sha", "input_tokens", "response_text"} <= rec.keys()

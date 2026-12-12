@@ -1,11 +1,5 @@
-# Monitor models. Prices are USD per 1M tokens (input, output) and are used to
-# compute the cost of each call from logged token counts.
-# VERIFY prices before relying on them. For lab models, agree an assumed price
-# with your advisor/lab and fill it in; null means "cost not computed".
-#
-# temperature: 1 matches Koran et al. (2026). Set to null for models that reject it
-# (some reasoning models); the parameter is then omitted.
-
+# Flat USD per million tokens for economic comparisons (2026-12-12).
+# See README for sources. No cache or subscription discounts.
 endpoints:
   openai:
     base_url: https://api.openai.com/v1
@@ -30,12 +24,14 @@ models:
   deepseek-flash:
     endpoint: lab
     model_id: deepseek-v4.1-flash
-    price_in: null
-    price_out: null
+    output_reserve: 393216
+    price_in: 0.30
+    price_out: 1.20
     temperature: 1
   gpt-6-luna:
     endpoint: lab
     model_id: gpt-6-luna
-    price_in: null
-    price_out: null
-    temperature: 1
+    output_reserve: 131072
+    price_in: 0.10
+    price_out: 0.50
+    temperature: null
