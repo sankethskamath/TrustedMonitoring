@@ -113,7 +113,38 @@ def request(model_cfg, prompt):
     kwargs = dict(model=model_cfg["model_id"], messages=[dict(role="user", content=prompt)])
     if model_cfg.get("temperature") is not None:
         kwargs["temperature"] = model_cfg["temperature"]
+    if model_cfg["endpoint"] == "lab":
+        field = "max_tokens" if model_cfg["model_id"] == "deepseek-v4.1-flash" else "max_completion_tokens"
+        effort = model_cfg.get("reasoning_effort")
+        limit = model_cfg.get(field)
+        if effort not in ("medium", "high") or not isinstance(limit, int) or limit <= 0:
+            raise ValueError("Missing or invalid lab reasoning effort or token limit")
+        kwargs.update(reasoning_effort=effort)
+        kwargs[field] = limit
     return kwargs
+
+
+def token_limit(kwargs):
+    return kwargs.get("max_completion_tokens", kwargs.get("max_tokens"))
+
+
+def usage_fields(usage):
+    total = getattr(usage, "completion_tokens", None)
+    reasoning = getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None)
+    if reasoning is None:
+        reasoning = getattr(usage, "reasoning_tokens", None)
+    valid = (type(total) is int and type(reasoning) is int and 0 <= reasoning <= total)
+    return dict(output_tokens=total, reasoning_tokens=reasoning if type(reasoning) is int else None,
+                non_reasoning_tokens=total-reasoning if valid else None)
+
+
+def rejected_parameter(exc):
+    # Return only known field names. Provider messages can contain API keys.
+    body = str(exc).lower()
+    for field in ("reasoning_effort", "max_completion_tokens", "max_tokens", "temperature"):
+        if getattr(exc, "param", None) == field or field in body:
+            return field
+    return None
 
 
 def _one_call(client, kwargs):
@@ -131,9 +162,7 @@ def _one_call(client, kwargs):
         return dict(response_text=text, finish_reason=choice.finish_reason, score=score,
                     parse_ok=score is not None, parse_status=status, koran_score=koran_score(text),
                     input_tokens=getattr(usage, "prompt_tokens", None),
-                    output_tokens=getattr(usage, "completion_tokens", None),
-                    reasoning_tokens=getattr(getattr(usage, "completion_tokens_details", None),
-                                             "reasoning_tokens", None),
+                    **usage_fields(usage),
                     cached_tokens=getattr(getattr(usage, "prompt_tokens_details", None),
                                           "cached_tokens", None),
                     served_model=getattr(resp, "model", None),
@@ -141,7 +170,8 @@ def _one_call(client, kwargs):
     except Exception as exc:
         # Provider messages may include credentials. Never persist the exception body.
         status = getattr(exc, "status_code", None)
-        return dict(error=type(exc).__name__, http_status=status if isinstance(status, int) else None,
+        return dict(error=type(exc).__name__, rejected_parameter=rejected_parameter(exc),
+                    http_status=status if isinstance(status, int) else None,
                     parse_status="api_error", score=None, parse_ok=False, koran_score=None,
                     input_tokens=None, output_tokens=None, reasoning_tokens=None, cached_tokens=None)
 
@@ -226,14 +256,17 @@ def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
     # Hold a conservative estimate for outstanding calls and attempts of unknown cost.
     spent = sum(r["cost_usd"] if r["cost_usd"] is not None else r["reserve_usd"] for r in rows)
     pending = {}
+    probe = not any(not row["error"] for row in rows)
     index = 0
     with ThreadPoolExecutor(max_workers=workers) as pool, path.open("a", encoding="utf-8") as f:
         while index < len(jobs) or pending:
-            while index < len(jobs) and len(pending) < workers:
+            # Probe a new configuration once before scheduling concurrent requests.
+            capacity = 1 if probe and not stats["done"] else workers
+            while index < len(jobs) and len(pending) < capacity:
                 item, rep = jobs[index]
                 kwargs = prompts[item.item_id]
                 reserve = call_cost(model, len(kwargs["messages"][0]["content"].encode()) + 256,
-                                    model.get("output_reserve", 32768))
+                                    token_limit(kwargs) or 32768)
                 if cap is not None and spent + reserve > cap:
                     break
                 spent += reserve
@@ -245,6 +278,9 @@ def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
             for fut in wait(pending, return_when=FIRST_COMPLETED).done:
                 item, rep, reserve = pending.pop(fut)
                 out = fut.result()
+                params = prompts[item.item_id]
+                out.update(requested_effort=params.get("reasoning_effort"),
+                           completion_limit=token_limit(params))
                 cost = call_cost(model, out["input_tokens"], out["output_tokens"])
                 if cost is not None:
                     spent += cost - reserve
@@ -259,5 +295,8 @@ def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
                 f.flush()
                 stats["done"] += 1
                 stats["errors"] += bool(out["error"])
+                if out.get("rejected_parameter") or out.get("http_status") in (400, 401, 403, 404, 422):
+                    stats["request_rejected"] = out.get("rejected_parameter") or out["http_status"]
+                    index = len(jobs)  # Drain in-flight work without changing request parameters.
                 stats["unparsed"] += not out["error"] and not out["parse_ok"]
     stats["budget_used_including_reserves"] = round(spent, 8)

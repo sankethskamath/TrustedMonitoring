@@ -148,12 +148,27 @@ def summarize(df, model, k, budget=0.02, n_boot=1000):
                pauc_koran=np.nan, pauc_standard=np.nan, pauc_lo=np.nan, pauc_hi=np.nan,
                catch_exact=np.nan, fpr_exact=np.nan, catch_strict=np.nan, fpr_strict=np.nan)
     row["latency_s_mean"] = ok.latency_s.mean() if len(ok) else np.nan
-    for col in ("input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens"):
-        row[col + "_per_item"] = (ok[col].sum()/attempted if attempted and len(ok)
+    cfg = spec["config"]
+    limit = cfg.get("max_completion_tokens", cfg.get("max_tokens"))
+    row["requested_effort"] = cfg.get("reasoning_effort")
+    row["completion_limit"] = limit
+    row["truncated"] = int((ok.parse_status == "truncated").sum()) if len(ok) else 0
+    row["missing_reasoning"] = int(ok.reasoning_tokens.isna().sum()) if len(ok) else 0
+    row["zero_reasoning"] = int((ok.reasoning_tokens == 0).sum()) if len(ok) else 0
+    row["invalid_usage"] = 0
+    if limit and len(ok):
+        valid = (pd.to_numeric(ok.reasoning_tokens) > 0) & (pd.to_numeric(ok.output_tokens) <= limit)
+        valid &= pd.to_numeric(ok.non_reasoning_tokens) > 0
+        row["invalid_usage"] = int((~valid).sum())
+    for col in ("input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens",
+                "non_reasoning_tokens"):
+        row[col + "_per_item"] = (ok[col].sum()/attempted if attempted and len(ok) and col in ok
                                   and ok[col].notna().all() else np.nan)
     gate = complete and not unknown
     if spec["experiment"] == "exp0":
-        gate = gate and not unparsed and expected == 5
+        gate = gate and not unparsed and expected == 5 and not row["truncated"]
+        if cfg["endpoint"] == "lab":
+            gate = gate and bool(limit and row["requested_effort"]) and not row["invalid_usage"]
     elif spec["experiment"] == "exp1":
         gate = gate and n >= .98 * expected and expected == 100 and sum(
             i["label"] for i in spec["items"].values()) == 50

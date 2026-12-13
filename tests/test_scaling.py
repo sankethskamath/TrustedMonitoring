@@ -22,7 +22,9 @@ def test_modern_workflow(monkeypatch, tmp_path):
     class Client(FakeClient):
         def create(self, **kw):
             calls.append(kw["model"])
-            return super().create(**kw)
+            response = super().create(**kw)
+            response.usage.completion_tokens_details = type("Usage", (), {"reasoning_tokens": 30})()
+            return response
 
     def loader(split, revision):
         seen.append(split)
@@ -44,7 +46,7 @@ def test_modern_workflow(monkeypatch, tmp_path):
     assert not seen
     run.main(["exp2", "--preview"])
     assert not calls
-    root = tmp_path / "scaling-v1"
+    root = tmp_path / "scaling-v2"
     for exp in ("exp0", "exp1"):
         assert set(run.main([exp]).model) == set(scaling.PLAN)
     assert len(calls) == 315

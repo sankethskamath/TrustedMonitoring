@@ -57,8 +57,10 @@ def evaluate(directory, budget=0.02):
             raise ValueError("Wrong experiment directory")
         if directory.name == "exp0" and not df.empty:
             latest = df.drop_duplicates(["item_id", "rep"], keep="last")
-            print(latest[["model", "item_id", "score", "parse_status", "input_tokens",
-                          "output_tokens", "reasoning_tokens", "cost_usd", "error"]].to_string(index=False))
+            print(latest.reindex(columns=[
+                "model", "item_id", "requested_effort", "completion_limit", "score", "parse_status",
+                "input_tokens", "output_tokens", "reasoning_tokens", "non_reasoning_tokens",
+                "cost_usd", "error", "http_status", "rejected_parameter"]).to_string(index=False))
         for k in ([reps] if scaling_run else sorted({1, reps} | ({3} if reps >= 3 else set()))):
             row = metrics.summarize(df, model, k, budget)
             if directory.name == "reproduce" and row["gate_pass"] and spec["prompt"] == "baseline":
@@ -74,7 +76,8 @@ def evaluate(directory, budget=0.02):
     table = pd.DataFrame(rows)
     table.to_csv(directory / "summary.csv", index=False)
     display = ["model", "repeats", "status", "gate_pass", "successful", "missing_calls",
-               "unparsed", "missing_usage", "measured_usd", "cost_per_item_usd", "pauc_standard",
+               "unparsed", "truncated", "missing_usage", "missing_reasoning", "zero_reasoning",
+               "invalid_usage", "measured_usd", "cost_per_item_usd", "pauc_standard",
                "pauc_koran", "koran_reference", "delta", "catch_exact", "fpr_exact",
                "catch_strict", "fpr_strict"]
     print(table[[c for c in display if c in table]].round(5).to_string(index=False))
@@ -101,11 +104,26 @@ def evaluate(directory, budget=0.02):
     return table
 
 
+def require_probe(root, model, cfg, revision):
+    path = root / "exp0" / model / "calls.jsonl"
+    if not path.with_suffix(".manifest.json").exists():
+        raise SystemExit(f"{model}: run exp0 before collection")
+    with FileLock(str(path) + ".lock", timeout=0):
+        df = metrics.load_log(path)
+    spec = df.attrs["manifest"]
+    if (spec["experiment"] != "exp0" or spec["dataset_revision"] != revision
+            or spec["config"] != cfg["models"][model]
+            or spec["endpoint"] != cfg["endpoints"]["lab"]["base_url"]
+            or spec["prompt_sha"] != monitor.load_prompt("baseline")[1]
+            or not metrics.summarize(df, model, 1, n_boot=1)["gate_pass"]):
+        raise SystemExit(f"{model}: need a passing exp0 with matching settings")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=EXPERIMENTS + ["evaluate", "validate"])
     p.add_argument("--experiment", choices=EXPERIMENTS, default="exp1")
-    p.add_argument("--run-name", default="scaling-v1")
+    p.add_argument("--run-name", default="scaling-v2")
     p.add_argument("--revision", help="Full Hugging Face dataset SHA for the initial lock")
     p.add_argument("--models", nargs="+", help="Only exp0 and exp1")
     p.add_argument("--model", choices=["gpt-4.1-mini", "gpt-4.1"])
@@ -157,7 +175,11 @@ def main(argv=None):
         counts = dict.fromkeys(models, 1)
     for m, reps in counts.items():
         spec, _ = monitor.prepare(chosen, m, "baseline", cfg, exp, sha)
-        print(m, len(chosen)*reps, "planned calls", spec["run_id"])
+        params = monitor.request(spec["config"], "")
+        print(m, len(chosen)*reps, "planned calls", spec["run_id"],
+              "requested effort", params.get("reasoning_effort"), "limit", monitor.token_limit(params))
+        if not args.preview and exp in ("exp1", "exp2", "final") and spec["config"]["endpoint"] == "lab":
+            require_probe(root, m, cfg, sha)
         if not args.preview:
             monitor.read_key(cfg["endpoints"][spec["config"]["endpoint"]]["api_key_env"])
     if args.preview:
