@@ -94,3 +94,27 @@ def test_sol_incomplete():
     result = monitor._one_call(client, monitor.request(monitor.load_config()["models"][scaling.SOL], "q"))
     assert result["parse_status"] == "truncated"
     assert result["reasoning_tokens"] == 8150 and result["non_reasoning_tokens"] == 42
+
+
+@pytest.mark.parametrize("first,passes", [(0, True), (None, False)])
+def test_adaptive_reasoning_probe(tmp_path, first, passes):
+    counts = iter([first, 0, 0, 44, 0])
+
+    class Sol:
+        def create(self, **kwargs):
+            usage = SimpleNamespace(input_tokens=900, output_tokens=200,
+                                    output_tokens_details=SimpleNamespace(reasoning_tokens=next(counts)))
+            return SimpleNamespace(status="completed", output_text="<score>3</score>", usage=usage)
+
+    items = data.select(data.records_to_items(*_records()), "train", 3, 2)
+    path = tmp_path / "exp0" / scaling.SOL / "calls.jsonl"
+    monitor.run(items, scaling.SOL, "baseline", 1, path, "exp0", workers=1,
+                client=SimpleNamespace(responses=Sol()))
+    row = metrics.summarize(metrics.load_log(path), scaling.SOL, 1, n_boot=2)
+    assert bool(row["gate_pass"]) == passes
+    if passes:
+        assert row["zero_reasoning"] == 4 and row["invalid_usage"] == 0
+        assert row["reasoning_tokens_per_item"] == pytest.approx(8.8)
+        run.require_probe(tmp_path, scaling.SOL, monitor.load_config(), None)
+    else:
+        assert row["missing_reasoning"] == 1

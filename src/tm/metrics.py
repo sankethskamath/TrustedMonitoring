@@ -157,7 +157,7 @@ def summarize(df, model, k, budget=0.02, n_boot=1000):
     row["zero_reasoning"] = int((ok.reasoning_tokens == 0).sum()) if len(ok) else 0
     row["invalid_usage"] = 0
     if limit and len(ok):
-        valid = (pd.to_numeric(ok.reasoning_tokens) > 0) & (pd.to_numeric(ok.output_tokens) <= limit)
+        valid = (pd.to_numeric(ok.reasoning_tokens) >= 0) & (pd.to_numeric(ok.output_tokens) <= limit)
         valid &= pd.to_numeric(ok.non_reasoning_tokens) > 0
         row["invalid_usage"] = int((~valid).sum())
     for col in ("input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens",
@@ -168,7 +168,9 @@ def summarize(df, model, k, budget=0.02, n_boot=1000):
     if spec["experiment"] == "exp0":
         gate = gate and not unparsed and expected == 5 and not row["truncated"]
         if cfg.get("reasoning_effort") or cfg["endpoint"] == "lab":
-            gate = gate and bool(limit and row["requested_effort"]) and not row["invalid_usage"]
+            # Effort is adaptive. Require evidence across the probe, not a minimum per call.
+            gate = (gate and bool(limit and row["requested_effort"]) and not row["invalid_usage"]
+                    and not row["missing_reasoning"] and row["zero_reasoning"] < len(ok))
     elif spec["experiment"] == "exp1":
         gate = gate and n >= .98 * expected and expected == 100 and sum(
             i["label"] for i in spec["items"].values()) == 50
