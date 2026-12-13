@@ -12,11 +12,11 @@ python -m pip install -e .
 python -m pytest -q
 ```
 
-Tests use synthetic inputs and fake clients. From the repository root, create `.env` from `.env.example` only if it does not already exist. Set LAB_API_KEY there for the modern experiments. OPENAI_API_KEY is only needed for direct OpenAI models. The client reads these directly from that file with interpolation disabled. Keep provider HTTP debug logging off. Local logs contain model responses. Keep them private.
+Tests use synthetic inputs and fake clients. From the repository root, create `.env` from `.env.example` only if it does not already exist. Set both keys in the same project .env file. OPENAI_API_KEY is the direct OpenAI key for GPT-6.2 Sol and optional historical models. LAB_API_KEY is the Experiential Labs key for GPT-6 Luna and DeepSeek Flash. The client reads these directly from that file with interpolation disabled. Keep provider HTTP debug logging off. Local logs contain model responses. Keep them private.
 
 ## Preflight and collection
 
-Default models are GPT-6 Luna, GPT-6.2 Sol and DeepSeek V4.1 Flash. All use the lab endpoint. Sol is a candidate stronger monitor. Check performance before interpreting the price comparison.
+Default models are GPT-6 Luna, GPT-6.2 Sol and DeepSeek V4.1 Flash. Sol uses OpenAI Responses. Luna and Flash use Experiential Labs Chat Completions. The SDK appends the API route to each configured /v1 base URL. Sol is a candidate stronger monitor. Check performance before interpreting the price comparison.
 
 Preview constructs requests and downloads pinned data if needed. It does not call a model. Experiments 0–2 process only the train split. Review each live step before advancing.
 
@@ -36,16 +36,18 @@ python -m tm.run exp2
 python -m tm.run evaluate --experiment exp2
 ```
 
+Lab access is quota-based. Check remaining daily tokens with the provider before large runs. The runner tracks standardized USD cost for the comparison and does not query provider quota balances. Lab list-price estimates are distinct from direct OpenAI billing.
+
 Use --models for subsets in exp0 or exp1. The default $5 ceiling applies separately to each model in each experiment. At 2,000 input and 1,000 output tokens per call, validation alone would cost $5.60 for Luna, $5.60 for Sol and $0.72 for Flash. Check exp1 usage before increasing --max-usd. Resume with the same run name and a higher cumulative limit if needed.
 
 ### Reasoning preflight
 
-The scaling-v2 run name isolates these requests from older scaling-v1 logs. Run exp0 first. Live exp1, exp2 and final require a passing exp0 for each selected lab model with the same model settings, endpoint, prompt template and dataset revision. Preview and offline evaluation need no credentials.
+The scaling-v2 run name isolates these requests from older scaling-v1 logs. Run exp0 first. Live exp1, exp2 and final require a passing exp0 for each selected modern model with the same model settings, endpoint, prompt template and dataset revision. Preview and offline evaluation need no credentials.
 
-- Luna and Sol request reasoning_effort=medium with max_completion_tokens=8192. DeepSeek Flash requests reasoning_effort=high and uses the gateway's max_tokens=8192 field. The historical GPT-4.1 requests are unchanged.
+- Luna requests reasoning_effort=medium with max_completion_tokens=8192. Sol uses reasoning.effort=medium, max_output_tokens=8192 and store=false. DeepSeek Flash requests reasoning_effort=high and uses the gateway's max_tokens=8192 field. The historical GPT-4.1 requests are unchanged.
 - The first request probes a fresh configuration before concurrent submission. A rejected request parameter stops new work for that model. The log includes only allowlisted parameter names, HTTP status and error type. No automatic downgrade or parameter removal is attempted. Check the model page and gateway support if rejected. A changed configuration requires a new --run-name.
 - The [Luna model page](https://platform.experientiallabs.ai/models/gpt-6-luna) lists medium as the default and warns about explicit effort controls. A successful response with reasoning usage demonstrates that the gateway accepted the request and reported reasoning. It cannot prove the backend honored the exact effort setting.
-- Every lab exp0 response needs a valid score, known cost, positive reported reasoning tokens, positive remaining completion tokens and total completion usage within the configured limit. A length finish fails even when a score is present. The runner reads completion_tokens_details.reasoning_tokens or usage.reasoning_tokens. Missing telemetry stays unknown. Non-reasoning tokens are total completion tokens minus reported reasoning tokens. Cost uses total completion tokens once. No hidden reasoning text is requested or logged.
+- Every modern exp0 response needs a valid score, known cost, positive reported reasoning tokens, positive remaining completion tokens and total completion usage within the configured limit. A length finish fails even when a score is present. The runner reads completion_tokens_details.reasoning_tokens, output_tokens_details.reasoning_tokens or usage.reasoning_tokens. Missing telemetry stays unknown. Non-reasoning tokens are total completion tokens minus reported reasoning tokens. Cost uses total completion tokens once. No hidden reasoning text is requested or logged.
 - Review the requested effort, completion limit, finish reason and per-call counts in calls.jsonl. Summary columns include truncated, missing_reasoning, zero_reasoning and invalid_usage. If a successful call fails a check, resume will preserve it. Diagnose the issue before starting a fresh named run.
 
 Exp 0 requires 100% parsed. Exp 1 requires at least 98% usable items per model. All stages require all API responses and known usage. Scaling requires at least 98% complete items per model across the entire repeat set. Incomplete collections exit nonzero with counts in summary.csv. Successful unparsed calls are charged and never silently replaced by fresh draws.
@@ -86,12 +88,12 @@ Flat comparison rates in USD per million tokens, checked December 12, 2026.
 |---|---:|---:|---|
 | [GPT-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) | 0.40 | 1.60 | Temperature 1 |
 | [DeepSeek V4.1 Flash](https://platform.experientiallabs.ai/models/deepseek-v4.1-flash) | 0.30 | 1.20 | High reasoning, temperature 1 |
-| [GPT-6.2 Sol](https://platform.experientiallabs.ai/models/gpt-6.2-sol) | 2.00 | 10.00 | Medium reasoning |
+| [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | 2.00 | 10.00 | Medium reasoning |
 | [GPT-6 Luna](https://platform.experientiallabs.ai/models/gpt-6-luna) | 0.10 | 0.50 | Medium reasoning |
 
 Measured USD equals (input tokens × price_in + output tokens × price_out) / 1,000,000. Reasoning and cached tokens are recorded when supplied. Do not add reasoning tokens again. Discounts, caching, routing, long-context tiers and subscription allowances can change invoices. Treat this as a standardized economic comparison.
 
---max-usd defaults to 5 per model, experiment and run name, cumulative across restarts. The runner reserves input UTF-8 bytes plus 256 tokens and the configured 8,192-token completion cap for lab models before scheduling work. The uncapped historical reproduction uses a 32,768-token reserve. A stop can occur below the limit. Review spend before increasing it. Missing usage prevents a priced result. Failed attempts retain an estimated reservation because actual billing is unknown. A provider-side limit is advisable since a process crash before logging, provider billing differences or underestimated usage can exceed a local estimate.
+--max-usd defaults to 5 per model, experiment and run name, cumulative across restarts. The runner reserves input UTF-8 bytes plus 256 tokens and the configured 8,192-token completion cap for the three modern models before scheduling work. The uncapped historical reproduction uses a 32,768-token reserve. A stop can occur below the limit. Review spend before increasing it. Missing usage prevents a priced result. Failed attempts retain an estimated reservation because actual billing is unknown. A provider-side limit is advisable since a process crash before logging, provider billing differences or underestimated usage can exceed a local estimate.
 
 Measured spend includes paid unparsed and partially collected responses in the requested repeat range. cost_per_attempted_usd divides by distinct attempted items. cost_per_item_usd divides by complete strictly parsed items, including wasted measured spend in the numerator. Rows for different repeat counts overlap. Do not sum them.
 

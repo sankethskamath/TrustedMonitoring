@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 import pandas as pd
 import pytest
 
@@ -20,6 +21,18 @@ def test_modern_workflow(monkeypatch, tmp_path):
     seen, calls = [], []
 
     class Client(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.responses = SimpleNamespace(create=self.respond)
+
+        def respond(self, model, input, **kwargs):
+            calls.append(model)
+            out = super().create(model, input)
+            usage = SimpleNamespace(input_tokens=1000, output_tokens=100,
+                                    output_tokens_details=SimpleNamespace(reasoning_tokens=30))
+            return SimpleNamespace(status="completed", output_text=out.choices[0].message.content,
+                                   model=model, usage=usage)
+
         def create(self, **kw):
             calls.append(kw["model"])
             response = super().create(**kw)
@@ -38,7 +51,7 @@ def test_modern_workflow(monkeypatch, tmp_path):
     monkeypatch.setattr(run, "RESULTS", tmp_path)
     monkeypatch.setattr(run, "load_items", loader)
     monkeypatch.setattr(monitor, "make_client", lambda *a: Client())
-    monkeypatch.setattr(monitor, "read_key", lambda key: "dummy" if key == "LAB_API_KEY" else pytest.fail())
+    monkeypatch.setattr(monitor, "read_key", lambda key: "dummy" if key in ("LAB_API_KEY", "OPENAI_API_KEY") else pytest.fail())
     monkeypatch.setattr(metrics, "bootstrap_pauc", lambda *a: (0., 1.))
     monkeypatch.setattr(metrics, "catch_intervals", lambda *a: {})
     with pytest.raises(SystemExit, match="Complete exp2"):

@@ -23,7 +23,8 @@ EXPERIMENTS = ["exp0", "exp1", "exp2", "final", "reproduce"]
 def protocol(revision, cfg, budget):
     return dict(revision=revision, budget=budget, prompt_sha=monitor.load_prompt("baseline")[1],
                 models={m: cfg["models"][m] for m in scaling.PLAN},
-                endpoint=cfg["endpoints"]["lab"]["base_url"], repeats=scaling.PLAN,
+                endpoints={m: cfg["endpoints"][cfg["models"][m]["endpoint"]]["base_url"]
+                           for m in scaling.PLAN}, repeats=scaling.PLAN,
                 sizes=list(scaling.SIZES), seed=scaling.SEED, draws=scaling.DRAWS)
 
 
@@ -94,7 +95,7 @@ def evaluate(directory, budget=0.02):
         for model, df in frames.items():
             spec = df.attrs["manifest"]
             if (spec["prompt_sha"] != plan["prompt_sha"] or spec["config"] != plan["models"][model]
-                    or spec["endpoint"] != plan["endpoint"]):
+                    or spec["endpoint"] != plan["endpoints"][model]):
                 raise ValueError("Incompatible scaling protocol")
         scaling.analyze(directory, frames, budget)
         if directory.name == "exp2":
@@ -113,7 +114,7 @@ def require_probe(root, model, cfg, revision):
     spec = df.attrs["manifest"]
     if (spec["experiment"] != "exp0" or spec["dataset_revision"] != revision
             or spec["config"] != cfg["models"][model]
-            or spec["endpoint"] != cfg["endpoints"]["lab"]["base_url"]
+            or spec["endpoint"] != cfg["endpoints"][cfg["models"][model]["endpoint"]]["base_url"]
             or spec["prompt_sha"] != monitor.load_prompt("baseline")[1]
             or not metrics.summarize(df, model, 1, n_boot=1)["gate_pass"]):
         raise SystemExit(f"{model}: need a passing exp0 with matching settings")
@@ -176,12 +177,14 @@ def main(argv=None):
     for m, reps in counts.items():
         spec, _ = monitor.prepare(chosen, m, "baseline", cfg, exp, sha)
         params = monitor.request(spec["config"], "")
-        print(m, len(chosen)*reps, "planned calls", spec["run_id"],
-              "requested effort", params.get("reasoning_effort"), "limit", monitor.token_limit(params))
-        if not args.preview and exp in ("exp1", "exp2", "final") and spec["config"]["endpoint"] == "lab":
+        route = "/responses" if "input" in params else "/chat/completions"
+        key_name = cfg["endpoints"][spec["config"]["endpoint"]]["api_key_env"]
+        print(m, len(chosen)*reps, "planned calls", spec["endpoint"] + route, key_name, spec["run_id"],
+              "requested effort", spec["config"].get("reasoning_effort"), "limit", monitor.token_limit(params))
+        if not args.preview and exp in ("exp1", "exp2", "final") and m in scaling.PLAN:
             require_probe(root, m, cfg, sha)
         if not args.preview:
-            monitor.read_key(cfg["endpoints"][spec["config"]["endpoint"]]["api_key_env"])
+            monitor.read_key(key_name)
     if args.preview:
         return
     for m, reps in counts.items():

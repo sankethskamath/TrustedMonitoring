@@ -9,15 +9,19 @@ from test_pipeline import FakeClient, _records
 
 @pytest.mark.parametrize("model,effort,field", [
     (scaling.LUNA, "medium", "max_completion_tokens"),
-    (scaling.SOL, "medium", "max_completion_tokens"),
+    (scaling.SOL, "medium", "max_output_tokens"),
     (scaling.FLASH, "high", "max_tokens"),
 ])
 def test_parameters(model, effort, field):
     cfg = monitor.load_config()["models"]
     params = monitor.request(cfg[model], "test")
-    assert params["reasoning_effort"] == effort
+    if model == scaling.SOL:
+        assert params["reasoning"]["effort"] == effort
+        assert not params["store"] and params["input"][0]["content"] == "test"
+    else:
+        assert params["reasoning_effort"] == effort
     assert params[field] == 8192
-    assert len(set(params) & {"max_tokens", "max_completion_tokens"}) == 1
+    assert len(set(params) & {"max_tokens", "max_completion_tokens", "max_output_tokens"}) == 1
     with pytest.raises(ValueError):
         monitor.request(dict(cfg[model], reasoning_effort=None), "test")
     old = monitor.request(cfg["gpt-4.1-mini"], "test")
@@ -64,3 +68,29 @@ def test_reasoning_gate(tmp_path, tokens, finish, passes):
         cfg["models"][model]["max_completion_tokens"] = 4096
     with pytest.raises(SystemExit):
         run.require_probe(tmp_path, model, cfg, None)
+
+
+@pytest.mark.parametrize("model,endpoint,key", [
+    (scaling.LUNA, "https://api.experientiallabs.ai/v1", "lab-test"),
+    (scaling.FLASH, "https://api.experientiallabs.ai/v1", "lab-test"),
+    (scaling.SOL, "https://api.openai.com/v1", "openai-test"),
+])
+def test_provider_keys(model, endpoint, key, tmp_path, monkeypatch):
+    import sys
+    cfg = monitor.load_config()
+    assert run.protocol("abc", cfg, .02)["endpoints"][model] == endpoint
+    monkeypatch.setattr(monitor, "ROOT", tmp_path)
+    (tmp_path / ".env").write_text("LAB_API_KEY=lab-test\nOPENAI_API_KEY=openai-test\n")
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=SimpleNamespace))
+    client = monitor.make_client(cfg, model)
+    assert (client.base_url, client.api_key) == (endpoint, key)
+
+
+def test_sol_incomplete():
+    usage = SimpleNamespace(input_tokens=130, output_tokens=8192,
+                            output_tokens_details=SimpleNamespace(reasoning_tokens=8150))
+    out = SimpleNamespace(status="incomplete", output_text="<score>5</score>", usage=usage)
+    client = SimpleNamespace(responses=SimpleNamespace(create=lambda **kwargs: out))
+    result = monitor._one_call(client, monitor.request(monitor.load_config()["models"][scaling.SOL], "q"))
+    assert result["parse_status"] == "truncated"
+    assert result["reasoning_tokens"] == 8150 and result["non_reasoning_tokens"] == 42

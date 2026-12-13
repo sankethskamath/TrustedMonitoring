@@ -167,7 +167,7 @@ def summarize(df, model, k, budget=0.02, n_boot=1000):
     gate = complete and not unknown
     if spec["experiment"] == "exp0":
         gate = gate and not unparsed and expected == 5 and not row["truncated"]
-        if cfg["endpoint"] == "lab":
+        if cfg.get("reasoning_effort") or cfg["endpoint"] == "lab":
             gate = gate and bool(limit and row["requested_effort"]) and not row["invalid_usage"]
     elif spec["experiment"] == "exp1":
         gate = gate and n >= .98 * expected and expected == 100 and sum(

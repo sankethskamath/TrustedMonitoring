@@ -38,7 +38,8 @@ models:
     price_out: 0.50
     temperature: null
   gpt-6.2-sol:
-    endpoint: lab
+    endpoint: openai
+    api: responses
     model_id: gpt-6.2-sol
     reasoning_effort: medium
     max_completion_tokens: 8192

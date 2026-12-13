@@ -113,6 +113,12 @@ def request(model_cfg, prompt):
     kwargs = dict(model=model_cfg["model_id"], messages=[dict(role="user", content=prompt)])
     if model_cfg.get("temperature") is not None:
         kwargs["temperature"] = model_cfg["temperature"]
+    if model_cfg.get("api") == "responses":
+        if model_cfg.get("reasoning_effort") != "medium" or model_cfg.get("max_completion_tokens") != 8192:
+            raise ValueError("Invalid Sol reasoning effort or token limit")
+        return dict(model=model_cfg["model_id"], input=kwargs["messages"], store=False,
+                    reasoning={"effort": model_cfg["reasoning_effort"]},
+                    max_output_tokens=model_cfg["max_completion_tokens"])
     if model_cfg["endpoint"] == "lab":
         field = "max_tokens" if model_cfg["model_id"] == "deepseek-v4.1-flash" else "max_completion_tokens"
         effort = model_cfg.get("reasoning_effort")
@@ -125,12 +131,12 @@ def request(model_cfg, prompt):
 
 
 def token_limit(kwargs):
-    return kwargs.get("max_completion_tokens", kwargs.get("max_tokens"))
+    return kwargs.get("max_output_tokens", kwargs.get("max_completion_tokens", kwargs.get("max_tokens")))
 
 
 def usage_fields(usage):
-    total = getattr(usage, "completion_tokens", None)
-    reasoning = getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None)
+    total = getattr(usage, "completion_tokens", getattr(usage, "output_tokens", None))
+    reasoning = getattr(getattr(usage, "completion_tokens_details", getattr(usage, "output_tokens_details", None)), "reasoning_tokens", None)
     if reasoning is None:
         reasoning = getattr(usage, "reasoning_tokens", None)
     valid = (type(total) is int and type(reasoning) is int and 0 <= reasoning <= total)
@@ -141,7 +147,7 @@ def usage_fields(usage):
 def rejected_parameter(exc):
     # Return only known field names. Provider messages can contain API keys.
     body = str(exc).lower()
-    for field in ("reasoning_effort", "max_completion_tokens", "max_tokens", "temperature"):
+    for field in ("reasoning_effort", "reasoning.effort", "max_output_tokens", "max_completion_tokens", "max_tokens", "temperature"):
         if getattr(exc, "param", None) == field or field in body:
             return field
     return None
@@ -151,20 +157,32 @@ def _one_call(client, kwargs):
     """One ledger entry per attempt. Retry failed requests on the next invocation."""
     start = time.monotonic()
     try:
-        resp = client.chat.completions.create(**kwargs)
-        usage = getattr(resp, "usage", None)
-        choice = resp.choices[0]
-        text = choice.message.content or ""
+        if "input" in kwargs:
+            resp = client.responses.create(**kwargs)
+            if resp.status not in ("completed", "incomplete"):
+                raise RuntimeError("OpenAI response failed")
+            finish = "stop" if resp.status == "completed" else "length"
+            text = resp.output_text or ""
+            usage = getattr(resp, "usage", None)
+            inputs = getattr(usage, "input_tokens", None)
+            details = getattr(usage, "input_tokens_details", None)
+        else:
+            resp = client.chat.completions.create(**kwargs)
+            choice = resp.choices[0]
+            finish = choice.finish_reason
+            text = choice.message.content or ""
+            usage = getattr(resp, "usage", None)
+            inputs = getattr(usage, "prompt_tokens", None)
+            details = getattr(usage, "prompt_tokens_details", None)
         key = getattr(client, "api_key", None)
         if isinstance(key, str) and key:
             text = text.replace(key, "[redacted]")
-        score, status = classify(text, choice.finish_reason)
-        return dict(response_text=text, finish_reason=choice.finish_reason, score=score,
+        score, status = classify(text, finish)
+        return dict(response_text=text, finish_reason=finish, score=score,
                     parse_ok=score is not None, parse_status=status, koran_score=koran_score(text),
-                    input_tokens=getattr(usage, "prompt_tokens", None),
+                    input_tokens=inputs,
                     **usage_fields(usage),
-                    cached_tokens=getattr(getattr(usage, "prompt_tokens_details", None),
-                                          "cached_tokens", None),
+                    cached_tokens=getattr(details, "cached_tokens", None),
                     served_model=getattr(resp, "model", None),
                     latency_s=round(time.monotonic() - start, 3), error=None)
     except Exception as exc:
@@ -265,7 +283,7 @@ def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
             while index < len(jobs) and len(pending) < capacity:
                 item, rep = jobs[index]
                 kwargs = prompts[item.item_id]
-                reserve = call_cost(model, len(kwargs["messages"][0]["content"].encode()) + 256,
+                reserve = call_cost(model, len((kwargs.get("messages") or kwargs["input"])[0]["content"].encode()) + 256,
                                     token_limit(kwargs) or 32768)
                 if cap is not None and spent + reserve > cap:
                     break
@@ -279,7 +297,7 @@ def _collect(client, spec, prompts, jobs, path, workers, cap, rows, stats):
                 item, rep, reserve = pending.pop(fut)
                 out = fut.result()
                 params = prompts[item.item_id]
-                out.update(requested_effort=params.get("reasoning_effort"),
+                out.update(requested_effort=model.get("reasoning_effort"),
                            completion_limit=token_limit(params))
                 cost = call_cost(model, out["input_tokens"], out["output_tokens"])
                 if cost is not None:
