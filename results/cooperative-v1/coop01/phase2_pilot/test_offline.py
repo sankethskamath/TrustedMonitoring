@@ -111,7 +111,7 @@ class Reconstruction(unittest.TestCase):
         runner.preflight()
         runner.study(it,w,spec['sol_target'])
         runner.study(it,w,spec['sol_target'])
-        self.assertEqual(len(book.done),12+6*815)
+        self.assertEqual(len(book.done),14+6*815)
         self.assertEqual(len(gate.routes),len(book.done))
         self.assertEqual(gate.routes.count('personal'),4)
         self.assertEqual(meta(db,'freeze')['C']['k'],2)
@@ -245,6 +245,20 @@ class Offline(unittest.TestCase):
         gate.quota=lambda:dict(remaining=99999,no_overage=False)
         self.assertRaises(ValueError,Runner(self.book,gate).preflight)
         self.assertEqual(gate.routes,[])
+
+    def test_credit_only(self):
+        data={'plan':{'tier':'pro','allowance':{'today':dict(limit_credits=700,
+              remaining_credits=650,resets_at=time.time()+5000)}}}
+        self.assertRaises(ValueError,gateway.allowance,data,99)
+        q=gateway.allowance(data,100)
+        self.assertEqual(q['nanos'],5800000000)
+        self.book.lab_money=round(pr.reserve(self.body)[1]*1e9)
+        self.book.book('lab',self.key,self.body)
+        self.assertEqual(self.book.room('lab',self.key,self.body),'lab')
+        self.book.finish(self.key,fake(self.body))
+        self.assertEqual(self.book.lab_money,round(pr.reserve(self.body)[1]*1e9)-260000)
+        self.assertEqual(gateway.wire('lab',self.body)['gateway']['retry']['max_total_attempts'],1)
+        self.assertEqual(gateway.wire('personal',self.body),self.body)
 
     def test_no_downgrade(self):
         gate=Fake()

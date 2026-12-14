@@ -127,7 +127,7 @@ if __name__=='__main__':
     items,ids,x,_ = audit()
     spec = manifest()
     path = D/'manifest.json'
-    check(not (D/'private').exists(),'cannot re-freeze after launch')
+    check(not any((D/'private'/f).exists() for f in ('phase2.sqlite','started')),'cannot re-freeze after launch')
     path.write_text(json.dumps(spec,indent=2,sort_keys=True)+'\n')
     project(items,ids,x)
     print('Reviewed SHA-256',digest(spec))

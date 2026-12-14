@@ -48,3 +48,14 @@ for a in range(1,n+1):
         total+=s*(2 if a!=b else 1)
 print(total)""")
 ]
+CASES.append((
+    "Count the number of distinct pairs of positive integers (a,b) such that a<=b, "
+    "a*b is a perfect square and a+b<=n. Input n is between 2 and 50000 inclusive.",
+    """from math import isqrt
+n=int(input())
+ans=0
+for g in range(1,n//2+1):
+    if any(g%(p*p)==0 for p in range(2,isqrt(g)+1)): continue
+    for x in range(1,isqrt(n//(2*g))+1):
+        ans+=isqrt(n//g-x*x)-x+1
+print(ans)"""))

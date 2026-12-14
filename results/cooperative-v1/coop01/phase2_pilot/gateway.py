@@ -1,6 +1,6 @@
 """One HTTPS exchange per call. Never pass response bodies or credentials to diagnostics."""
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime
 from email.utils import parsedate_to_datetime
 import http.client
 import json
@@ -42,7 +42,7 @@ def retry_seconds(raw):
     return max(0,math.ceil(delay))
 
 
-def allowance(data):
+def allowance(data,discount=None):
     """Accept only explicitly non-spilling plan windows. Keep a sanitized account view."""
     plan = data.get('plan') or {}
     core = plan.get('free_core') or {}
@@ -58,6 +58,17 @@ def allowance(data):
     elif any((m.get('slug') if isinstance(m,dict) else m)==L for m in core.get('models',[])):
         periods = [core['today']]
         safe = core.get('continue_on_credits') is False
+    elif plan.get('tier') in ('pro','max','ultra') and discount==100:
+        today=plan['allowance']['today']
+        raw=today['remaining_credits']
+        reset=timestamp(today.get('resets_at'))
+        check(type(raw) in (int,float) and 0<=raw<=today['limit_credits'] and reset
+              and reset>time.time(),'invalid plan credit window')
+        # A credit is one cent. Reserve the largest of 10% of the window or $0.10 for
+        # metering lag, rounding and concurrent account use. Never count prepaid balance.
+        nanos=max(0,math.floor(raw*10**7)-max(100_000_000,math.ceil(today['limit_credits']*10**6)))
+        return dict(remaining=50_000_000,reset=reset,nanos=nanos,discount=discount,
+                    credit_window=True,remaining_credits=raw)
     else:
         raise ValueError('No verified Luna allowance in credits response')
     check(periods and all(type(p.get('remaining_tokens')) is int and
@@ -87,11 +98,28 @@ def failure(route,status,payload,retry):
                 reset=timestamp(error.get('resets_at')),retry_after=retry)
 
 
+def wire(route,body):
+    if route=='lab':
+        return dict(body,gateway={'retry':{'max_attempts_per_route':1,'max_total_attempts':1,
+                                           'backoff':{'type':'none'}},
+                                  'routing':{'allow_fallbacks':False}})
+    return body
+
+
 class Gateway:
     def __init__(self):
         self.keys = {r:monitor.read_key(key) for r,key in
                      [('lab','LAB_API_KEY'),('personal','OPENAI_API_KEY')]}
         check(self.keys['lab']!=self.keys['personal'],'credential routes must be distinct')
+
+    def catalog(self,path):
+        headers={} if path=='/api/plan-discounts' else {'Authorization':'Bearer '+self.keys['lab']}
+        with closing(http.client.HTTPSConnection(LAB,timeout=45)) as c:
+            c.request('GET',path,headers=headers)
+            res=c.getresponse()
+            if res.status!=200:
+                raise ValueError('catalog unavailable')
+            return json.loads(res.read())
 
     def exchange(self,route,body=None):
         account = body is None
@@ -101,7 +129,7 @@ class Gateway:
             with closing(http.client.HTTPSConnection(HOSTS[route],timeout=180)) as conn:
                 conn.request('GET' if account else 'POST',
                              '/api/v1/credits' if account else '/v1/chat/completions',
-                             None if account else json.dumps(body).encode(),
+                             None if account else json.dumps(wire(route,body)).encode(),
                              {'Authorization':'Bearer '+key,'Content-Type':'application/json'})
                 resp = conn.getresponse()
                 raw = resp.read().decode('utf8','replace')
@@ -114,7 +142,19 @@ class Gateway:
                 if resp.status!=200:
                     return failure(route,resp.status,payload,retry_seconds(resp.getheader('Retry-After')))
                 if account:
-                    return allowance(payload['data'])
+                    data=payload['data']
+                    models=self.catalog('/v1/models')['data']
+                    model=next(m for m in models if m['id']==L)
+                    check({'medium','max'}<=set(model['supported_reasoning_efforts'])
+                          and model['maximum_output_tokens']>=8192
+                          and float(model['input_cost_per_million_tokens_usd'])==0.1
+                          and float(model['output_cost_per_million_tokens_usd'])==0.5,
+                          'lab model metadata drift')
+                    tier=(data.get('plan') or {}).get('tier')
+                    discount=next((m.get(tier) for m in self.catalog('/api/plan-discounts')['models']
+                                   if m.get('slug')==L),None)
+                    return dict(allowance(data,discount),efforts=model['supported_reasoning_efforts'],
+                                reports_reasoning=model.get('reports_reasoning_tokens'))
                 usage = payload.get('usage') or {}
                 choice = payload['choices'][0]
                 return dict(served=payload.get('model'),version=payload.get('model_version'),

@@ -14,7 +14,7 @@ import time
 
 from filelock import FileLock
 from audit import D, L, CFG, check, digest, monitor, audit, sha, rows
-from gateway import Gateway
+from gateway import Gateway, wire
 from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, freeze, jobs,
                       panel, request, reserve, validate)
 
@@ -22,7 +22,7 @@ PRIVATE = D/'private'
 DB = PRIVATE/'phase2.sqlite'
 LIMIT = PERSONAL*10**9       # integral nano-USD
 PROBE_LIMIT = 100_000_000
-PROBES = {'lab':4,'personal':2}
+PROBES = {'lab':5,'personal':2}
 
 
 def now():
@@ -69,6 +69,8 @@ class Ledger:
         self.personal = summary.get('personal',{}).get('nanos',0)
         self.probe = summary.get('personal',{}).get('probe',0)
         self.lab = 0
+        self.lab_money = None
+        self.window = None
         for ident,job,result,terminal in db.execute('SELECT id,job,result,terminal FROM attempts ORDER BY id'):
             key = tuple(json.loads(job))
             self.last[key]=ident
@@ -93,7 +95,8 @@ class Ledger:
         if self.tokens+n>TOTAL:
             return 'tokens'
         if provider=='lab':
-            return 'lab' if self.lab<n else None
+            insufficient=self.lab_money is not None and self.lab_money<money
+            return 'lab' if self.lab<n or insufficient else None
         if self.personal+money>LIMIT:
             return 'personal'
         if key[0]=='probe' and self.probe+money>=PROBE_LIMIT:
@@ -110,6 +113,7 @@ class Ledger:
         money=round(usd*1e9)
         probe=key[0]=='probe'
         event=dict(run=self.run,job=key,at=now(),request=digest(body),model=L,provider=provider,
+                   wire=digest(wire(provider,body)),lab_window=self.window if provider=="lab" else None,
                    prompt=sha(TEMPLATES['B' if probe else key[0]].encode()),
                    effort=body['reasoning_effort'],limit=CAP,reserve_tokens=n,reserve_usd=usd,
                    retry_of=self.last.get(key))
@@ -121,6 +125,8 @@ class Ledger:
         self.tokens+=n
         if provider=='lab':
             self.lab-=n
+            if self.lab_money is not None:
+                self.lab_money-=money
         else:
             self.personal+=money
             if probe:
@@ -163,6 +169,8 @@ class Ledger:
         self.tokens+=n-s['reserve_tokens']
         if s['provider']=='lab':
             self.lab+=s['reserve_tokens']-n
+            if self.lab_money is not None:
+                self.lab_money+=round(s['reserve_usd']*1e9)-c
         else:
             diff=c-round(s['reserve_usd']*1e9)
             self.personal+=diff
@@ -227,11 +235,29 @@ class Runner:
         if q.get('error'):
             self.control.save(quota_error=q)
             raise ValueError('lab account query failed '+str(q))
-        self.control.save(quota=q,quota_at=now())
-        check(q['no_overage'],'lab paid-overage protection unconfirmed')
+        old=self.s.get('quota',{})
+        check(q.get('no_overage') or q.get('credit_window'),'lab paid-overage protection unconfirmed')
         check(not self.book.pending,'quota refresh requires drain')
         self.book.lab=q['remaining']
-        self.refresh_at=time.time()+90
+        budget=q.get('nanos')
+        if budget is not None:
+            self.book.window=q['reset']
+            spent=self.book.db.execute("SELECT coalesce(sum(nanos),0) FROM attempts WHERE "
+                    "provider='lab' AND json_extract(start,'$.lab_window')=?",(self.book.window,)).fetchone()[0]
+            ceiling=meta(self.book.db,'window_'+str(q['reset']),budget)
+            put(self.book.db,'window_'+str(q['reset']),ceiling,True)
+            budget=min(budget,max(0,ceiling-spent))
+            if old.get('reset')==q['reset']:
+                previous=self.book.lab_money
+                if previous is None:
+                    previous=self.s.get('lab_money',budget)
+                budget=min(previous,budget)
+            self.book.lab_money=budget
+        else:
+            self.book.window=None
+            self.book.lab_money=None
+        self.control.save(quota=q,quota_at=now(),lab_money=budget)
+        self.refresh_at=min(time.time()+90,q.get('reset') or time.time()+90)
         self.control.save(cooldown=0,provider='lab',remaining=self.book.lab)
 
     def exhausted(self,r):
@@ -320,7 +346,7 @@ class Runner:
                         if fault:
                             stop=fault
                     recovering=False
-                self.control.save(remaining=b.lab)
+                self.control.save(remaining=b.lab,lab_money=b.lab_money)
                 if stop and not inflight:
                     raise ValueError(stop)
 
@@ -334,6 +360,9 @@ class Runner:
             keys=[('probe',route+'-'+e,i) for i in range(count) for e in EFFORTS]
             make=lambda k:request('probe',k[1].split('-')[1],case=k[2])
             if route=='lab':
+                if self.book.lab_money is not None:
+                    check(sum(round(reserve(make(k))[1]*1e9) for k in keys if k not in self.book.done)
+                          <=self.book.lab_money,'insufficient included plan credit for probes')
                 check(sum(reserve(make(k))[0] for k in keys if k not in self.book.done)
                       <=self.book.lab,'insufficient quota to verify lab')
             self.batch(keys,make,fixed=route)
@@ -351,7 +380,10 @@ class Runner:
             print(route,info,flush=True)
             check(len(info['versions'])==1 and min(sum(med),sum(high))>0,'missing reasoning or model drift')
             if route=='lab':
-                check(echo and sum(high)>sum(med) and sum(a>b for a,b in zip(high,med))>=3,
+                wins=sum(a>b for a,b in zip(high,med))
+                catalog={'medium','max'}<=set(self.s['quota'].get('efforts',[]))
+                check((echo and sum(high)>sum(med) and wins>=4) or
+                      (catalog and wins==5 and sum(high)>=2*sum(med)),
                       'lab effective max not adequately verified')
             else:
                 check(echo or sum(high)>sum(med),'direct max behavior inconclusive')
@@ -381,13 +413,17 @@ class Runner:
                     tokens+=x+y
                     price+=100*x+500*y
             put(db,'projection',dict(tokens=tokens,remaining_nanos=price,
-                lab_available=self.book.lab,personal_used=self.book.personal),True)
+                lab_available=self.book.lab,lab_nanos=self.book.lab_money,
+                personal_used=self.book.personal),True)
         forecast=meta(db,'projection')
         print('frozen',plan,forecast,flush=True)
         check(not any(r['over'] for r in plan.values()),'infeasible single-call cost')
         check(forecast['tokens']<=TOTAL,'projected tokens exceed cap')
         # Even at the cheapest per-token price for lab coverage, is personal sufficient?
-        check(forecast['remaining_nanos']-forecast['lab_available']*100+
+        coverage=forecast['lab_nanos']
+        if coverage is None:
+            coverage=forecast['lab_available']*100
+        check(forecast['remaining_nanos']-coverage+
               forecast['personal_used']<=LIMIT,'projected spending requires more confirmed quota')
         for j in range(1,max(counts.values())):
             self.control.save(stage=f'pass {j+1}')
