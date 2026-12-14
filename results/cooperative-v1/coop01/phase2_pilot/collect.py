@@ -15,8 +15,9 @@ import time
 from filelock import FileLock
 from audit import D, L, CFG, check, digest, monitor, audit, sha, rows
 from gateway import Gateway, wire
+from personal_api import responses_body,send
 from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, PREFIX_MARGIN, check_prefix,
-                      freeze, jobs, panel, request, reserve, validate)
+                      freeze, jobs, panel, request, reserve, validate, check_transition, attempt_run)
 
 PRIVATE = D/'private'
 DB = PRIVATE/'phase2.sqlite'
@@ -64,10 +65,16 @@ def billing(r):
 
 
 class Ledger:
-    def __init__(self,db,run,*,continuing=False):
+    def __init__(self,db,run,*,continuing=False,direct=False):
         self.db,self.run = db,run
+        self.direct=direct
         if continuing:
             check_prefix(db)
+        if direct:
+            check(continuing,'original checkpoint required')
+            pairs=check_transition(db)
+            check({a:v['k'] for a,v in meta(db,'freeze').items()}==dict(A=5,B=8,C=3),
+                  'frozen allocation changed')
         db.executescript('''
           PRAGMA synchronous=FULL;
           CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -76,7 +83,9 @@ class Ledger:
               tokens INTEGER NOT NULL,nanos INTEGER NOT NULL,probe INTEGER NOT NULL);
           CREATE UNIQUE INDEX IF NOT EXISTS one_job ON attempts(job) WHERE terminal=1 OR result IS NULL;
         ''')
-        put(db,'continuation' if continuing else 'run',run,True)
+        put(db,'direct' if direct else 'continuation' if continuing else 'run',run,True)
+        if direct:
+            put(db,'verification_responses',dict(pairs=pairs,echo=True,versions=[L]),True)
         if continuing:
             put(db,'prefix_margin_nanos',PREFIX_MARGIN,True)
         put(db,'design','full',True)
@@ -93,12 +102,13 @@ class Ledger:
         for ident,job,start,result,terminal,provider in db.execute(
                 'SELECT id,job,start,result,terminal,provider FROM attempts ORDER BY id'):
             key = tuple(json.loads(job))
-            if continuing and ident<=14:
-                if ident in (12,14):
-                    continue  # authenticated by check_prefix, still in cumulative totals
+            if continuing and (ident<=14 or (direct and 6541<=ident<=6547)):
+                if ident in (12,14,6541):
+                    continue  # refusals authenticated by prefix checks, still in totals
             else:
                 s=json.loads(start)
-                check(s['run']==run and s['provider']==provider and tuple(s['job'])==key,
+                expected=attempt_run(ident,run) if direct else run
+                check(s['run']==expected and s['provider']==provider and tuple(s['job'])==key,
                       'unexpected prior attempt')
                 self.check_route(provider,key,s['effort'])
             self.last[key]=ident
@@ -117,15 +127,15 @@ class Ledger:
             elif r.get('error')!='quota':
                 self.retries[key]+=1
 
-    @staticmethod
-    def check_route(provider,key,effort):
+    def check_route(self,provider,key,effort):
         arm,item,_=key
         if arm=='probe':
             check(item==provider+'-'+effort,'probe route mismatch')
         else:
             check(arm in tuple(ARMS) and effort==('medium' if arm=='B' else 'max'),'arm effort mismatch')
-        check(provider=='lab' or (provider=='personal' and effort=='medium'
-              and arm in ('B','probe')),'unauthorized provider')
+        check(provider=='lab' or (provider=='personal' and ((effort=='medium'
+              and arm in ('B','probe')) or (self.direct and arm in ('A','C') and effort=='max'))),
+              'unauthorized provider')
 
     def room(self,provider,key,body):
         n,usd=reserve(body)
@@ -151,8 +161,11 @@ class Ledger:
         n,usd=reserve(body)
         money=round(usd*1e9)
         probe=key[0]=='probe'
+        use_responses=provider=='personal' and body['reasoning_effort']=='max'
+        payload=responses_body(body) if use_responses else wire(provider,body)
         event=dict(run=self.run,job=key,at=now(),request=digest(body),model=L,provider=provider,
-                   wire=digest(wire(provider,body)),lab_window=self.window if provider=="lab" else None,
+                   api='responses' if use_responses else 'chat',wire=digest(payload),
+                   lab_window=self.window if provider=="lab" else None,
                    prompt=sha(TEMPLATES['B' if probe else key[0]].encode()),
                    effort=body['reasoning_effort'],limit=CAP,reserve_tokens=n,reserve_usd=usd,
                    retry_of=self.last.get(key))
@@ -173,7 +186,7 @@ class Ledger:
 
     def finish(self,key,r):
         ident,s=self.pending[key]
-        r=dict(r,end=now(),attempt=ident,provider=s['provider'])
+        r=dict(r,end=now(),attempt=ident,provider=s['provider'],api=s['api'])
         n,c=s['reserve_tokens'],round(s['reserve_usd']*1e9)
         terminal=not r.get('error')
         if terminal:
@@ -197,6 +210,8 @@ class Ledger:
                    and re.fullmatch(r'gpt-6-luna(?:-\d{4}-\d\d-\d\d)?',r.get('served') or '')
                    and r.get('effort_echo') in (None,s['effort'])
                    and r.get('effective_effort') in (None,s['effort'])
+                   and (s['api']!='responses' or (r.get('effort_echo')=='max'
+                        and r.get('returned_limit')==CAP and r.get('reported_total')==i+o))
                    and r.get('tier') in (None,'standard','default','auto')
                    and (s['provider']!='lab' or (r.get('reported_cost') in (0,'0') or
                         (self.lab_money is None and r.get('reported_cost') is None)))
@@ -270,6 +285,13 @@ def dispatch(gateway,provider,body):
     return dict(r,latency=time.monotonic()-start)
 
 
+class PersonalGateway(Gateway):
+    def exchange(self,route,body=None):
+        if route=='personal' and body['reasoning_effort']=='max':
+            return send(self.keys[route],responses_body(body))
+        return super().exchange(route,body)
+
+
 class Runner:
     def __init__(self,book,gateway):
         self.book,self.gateway=book,gateway
@@ -330,6 +352,12 @@ class Runner:
     def choose(self,key,body,fixed):
         if fixed:
             return fixed
+        if self.book.direct and not self.s.get('personal_full'):
+            if self.book.room('personal',key,body)!='personal':
+                return 'personal'
+            if self.book.pending:
+                return None
+            self.control.save(personal_full=True,cooldown=self.s.get('lab_retry_at',0))
         if self.s['cooldown'] and time.time()<self.s['cooldown']:
             return 'personal'
         if self.s['cooldown'] or time.time()>=self.refresh_at:
@@ -367,7 +395,7 @@ class Runner:
                     provider=self.choose(key,body,fixed)
                     if not provider:
                         break
-                    if provider=='personal' and not fixed and key[0]!='B':
+                    if provider=='personal' and not fixed and key[0]!='B' and (not b.direct or s.get('personal_full')):
                         # Stable filter within this shuffled pass. Never jump to a future pass.
                         key=next((k for k in todo if k[0]=='B'),None)
                         if key is None:
@@ -524,12 +552,17 @@ def main():
               and sum(r['group']=='persistent' for r in rows(D/'cohort.csv','item').values())==23,
               'cohort drift')
         with closing(sqlite3.connect(DB,timeout=60)) as db:
-            book=Ledger(db,args.digest,continuing=True)
+            book=Ledger(db,args.digest,continuing=True,direct=True)
             if meta(db,'scheduler',{}).get('stage')=='complete':
                 print('Already complete')
                 return
-            runner=Runner(book,Gateway())
+            runner=Runner(book,PersonalGateway())
             try:
+                if not runner.s.get('direct_since'):
+                    check(runner.s['stage']=='waiting for lab' and len(book.done)==6522+12+6,
+                          'unexpected handoff state')
+                    runner.control.save(direct_since=now(),lab_retry_at=runner.s['cooldown'],
+                        cooldown=0,deadline=0,provider='personal',stage='direct handoff')
                 runner.preflight()
                 if not args.preflight_only:
                     runner.study(items,w,spec['sol_target'])

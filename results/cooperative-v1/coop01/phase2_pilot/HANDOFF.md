@@ -1,6 +1,6 @@
 # Phase 2 continuation · 2026-12-14 ET
 
-The first launch stopped on personal max. See [the routing amendment](ROUTING.md). The user explicitly approved A and C on lab max, B on lab medium with personal medium fallback only on confirmed lab exhaustion, automatic waits and full completion. The continuation digest is `62c2f123652239984641bfd9b3cf728a292771bbd91027751b910afa61498905`. Do not use the older launch instructions below. The original and continuation manifests and private ledger must all be retained. The launcher runs the offline analysis only on successful completion.
+The user authorized immediate personal completion. The [Responses checks](DIRECT.md) passed. The latest digest is `d728950c3e24701ed2197c2c602df4ac370d82b41e17d48926ff74bb5d7dfe4c` from direct_manifest.json. Use only the current continue.sh launcher. It automatically runs the frozen offline analysis after completion. Retain all previous manifests and the single private ledger. A and C now use personal Responses max and B personal Chat medium. All 6,522 earlier successes, the two earlier personal max refusals, the third diagnostic refusal, other failed attempts and their outstanding reservations stay in the ledger. No other permanent errors are excused. The fixed doses are 5 / 8 / 3. Never change the design, reset the ledger or run a second collector.
 
 From the repository root, inspect progress with the following commands.
 

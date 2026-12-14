@@ -395,6 +395,63 @@ class Offline(unittest.TestCase):
         self.book.book('lab',key,self.body)
         self.assertTrue(self.book.finish(key,dict(fake(self.body),reported_cost=.001))['blocked'])
 
+    def test_direct_handoff(self):
+        from contextlib import closing
+        from personal_api import responses_body
+        with closing(sqlite3.connect(collect.DB.as_uri()+'?mode=ro',uri=True)) as src:
+            src.backup(self.db)
+        # Reconstruct the original switch point only in the in-memory test copy.
+        self.db.execute('DELETE FROM attempts WHERE id>6547')
+        self.db.execute("DELETE FROM meta WHERE name IN ('direct','verification_responses')")
+        self.db.commit()
+        put(self.db,'scheduler',dict(stage='pass 3',provider='personal',cooldown=0,deadline=0,
+            until=0,workers=16,stable=0,strikes=0))
+        def resume():
+            return Ledger(self.db,'test-direct',continuing=True,direct=True)
+        b=resume()
+        self.assertEqual((b.tokens,b.personal,b.probe),(17855579,273222825,17448725))
+        w=pr.panel('full')
+        plan=meta(self.db,'freeze')
+        self.assertEqual(plan,pr.freeze(b.usage,w,pr.manifest()['sol_target']))
+        ids=[k for k in pr.jobs(w,{a:v['k'] for a,v in plan.items()}) if k not in b.done]
+        self.assertEqual(len(ids),6518)
+        self.assertEqual({a:sum(k[0]==a for k in ids) for a in 'ABC'},dict(A=2034,B=4075,C=409))
+        sample=[next(k for k in ids if k[0]==a) for a in 'ABC']
+        gate=Fake()
+        def submit(route,body):
+            self.assertEqual(route,'personal')
+            gate.routes.append(route)
+            return dict(fake(body),effort_echo=body['reasoning_effort'],returned_limit=8192,reported_total=600)
+        gate.exchange=submit
+        maker=lambda k:pr.request('probe','medium' if k[0]=='B' else 'max')
+        Runner(b,gate).batch(sample,maker)
+        restarted=resume()
+        Runner(restarted,gate).batch(sample,maker)
+        self.assertEqual(gate.routes,['personal']*3)
+        self.assertEqual((restarted.tokens,restarted.personal),(b.tokens,b.personal))
+        for key in sample:
+            s=json.loads(self.db.execute('select start from attempts where job=? and terminal=1',
+                         (json.dumps(key),)).fetchone()[0])
+            v=maker(key)
+            self.assertEqual(s['api'],'chat' if key[0]=='B' else 'responses')
+            self.assertEqual(s['wire'],digest(v if key[0]=='B' else responses_body(v)))
+        k=next(k for k in ids if k[0]=='A' and k not in restarted.done)
+        restarted.book('personal',k,maker(k))
+        self.assertTrue(restarted.finish(k,dict(fake(self.body),effort_echo='medium'))['blocked'])
+        self.assertRaises(ValueError,resume)
+
+    def test_api_split(self):
+        gate=object.__new__(collect.PersonalGateway)
+        gate.keys={'personal':'test'}
+        with patch('collect.send',return_value={'test':'responses'}) as send, patch.object(
+                gateway.Gateway,'exchange',return_value={'test':'chat'}) as chat:
+            self.assertEqual(gate.exchange('personal',self.body)['test'],'chat')
+            self.assertEqual(gate.exchange('lab',pr.request('probe','max'))['test'],'chat')
+            maximum=pr.request('probe','max')
+            self.assertEqual(gate.exchange('personal',maximum)['test'],'responses')
+            self.assertEqual(chat.call_count,2)
+            send.assert_called_once_with('test',collect.responses_body(maximum))
+
 
 if __name__=='__main__':
     with patch('gateway.Gateway.__init__',side_effect=AssertionError('forbidden')):

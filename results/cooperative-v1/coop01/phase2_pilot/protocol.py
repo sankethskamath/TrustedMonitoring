@@ -20,7 +20,10 @@ EFFORTS = ('medium','max')
 PARENT = '705e2e6a104d71518c60ac40574b781546ad575d27c433b7ca3b408e962f1057'
 PREFIX = 'f5d213083a7328cd3f5cde7faf9a4809e8765db0c6d3eb93d0e772a86a176d47'
 PREFIX_MARGIN = {'personal':25*(1246+21988-2*CAP),'lab':25*6178}
-CONTINUATION = D/'continuation.json'
+CONTINUATION = D/'direct_manifest.json'
+PREVIOUS='62c2f123652239984641bfd9b3cf728a292771bbd91027751b910afa61498905'
+DIAGNOSTIC='ffb6ec8a93e5f48d9dfa2e6b5e8b45072088ee78ac400a56cac6a08d9ad9a7c3'
+CHECK_RESULTS='09195565cd598be69e8966a3bb5a7917a3e29f6d03f1c58c21a3eb3f6e501301'
 TEMPLATES = {'A': monitor.load_prompt('baseline')[0],
              'B': (D/'prompts/correctness.txt').read_text(encoding='utf8')}
 TEMPLATES['C'] = TEMPLATES['B']
@@ -73,22 +76,31 @@ def freeze(usage,w,target):
 def manifest():
     original=json.loads((D/'manifest.json').read_text())
     check(digest(original)==PARENT,'preflight manifest changed')
+    prior=json.loads((D/'continuation.json').read_text())
+    diagnostic=json.loads((D/'api_check.json').read_text())
+    check(digest(prior)==PREVIOUS and digest(diagnostic)==DIAGNOSTIC,'amendment changed')
+    check(all(sha((D/file).read_bytes())==v for file,v in diagnostic['files'].items()),
+          'diagnostic source changed')
     files = [D/name for name in ('audit.py','stats.py','protocol.py','baseline.py','collect.py',
              'analyze.py','gateway.py','status.py','cases.py','report.py','test_offline.py',
              'AMENDMENTS.md','MECHANISM.md','prompts/final.diff','cohort.csv','tables/cost.csv','PREDICTIONS.md','PROTOCOL.md',
              'ROUTING.md','manifest.json','METHODS_EXPLAINED.md')]
+    files += [D/file for file in [*diagnostic['files'],'api_check.json','DIRECT.md','tables/defects.csv']]
     files += [ROOT/'src/tm'/name for name in ('data.py','monitor.py','cohort.py','mass.py')]
     files += [D.parent/'verified'/name for name in ('verified_final.csv','persistence_verified.csv',
                                                      'execution_checks.csv')]
     with (D/'tables/cost.csv').open() as f:
         costs = {r['model']:float(r['usd']) for r in csv.DictReader(f) if r['cohort']=='full'}
-    spec=dict(version=3,parent=PARENT,probe_prefix=PREFIX,personal_arms=['B'],
+    spec=dict(version=4,parent=PARENT,probe_prefix=PREFIX,personal_arms=list(ARMS),
+                prior=PREVIOUS,diagnostic=DIAGNOSTIC,check_results=CHECK_RESULTS,
+                preserved=6522,allocation=dict(A=5,B=8,C=3),
+                personal_api=dict(A='responses',B='chat',C='responses'),
                 prefix_margin_nanos=PREFIX_MARGIN,cache_nanos={'read':10,'write':125},
                 design="full",counts=[346,469,23],source_plan=digest(PLAN),revision=PLAN['revision'],seed=SEED,
                 sampling='all eligible items with full weights',
                 schedule='Python Random(seed+repeat), shuffle all active arm-item tuples together',
                 arms={'A':'baseline/elevated','B':'correctness/medium','C':'correctness/elevated'},
-                effort='A,C lab max only. B lab medium, personal medium only on lab exhaustion.',
+                effort='Personal Responses max for remaining A,C. Personal Chat medium for remaining B.',
                 primary='B minus Luna at largest affordable k, mean score then weighted queue',
                 target='full separately calibrated Luna review probability <0.10',
                 decisions='PREDICTIONS.md (hash below), exploratory net benefit including regressions',
@@ -107,7 +119,25 @@ def manifest():
         if path.split('/')[-1] not in {'protocol.py','collect.py','test_offline.py','status.py',
                                         'PROTOCOL.md','gateway.py','analyze.py'}:
             check(spec['files'][path]==value,'frozen input changed '+path)
+    for path,value in prior['files'].items():
+        if path.split('/')[-1] not in {'protocol.py','collect.py','test_offline.py','analyze.py','status.py'}:
+            check(spec['files'][path]==value,'continuation input changed '+path)
     return spec
+
+
+def check_transition(db):
+    from probe_api import prefix,evidence,JOBS
+    prefix(db)
+    checks=list(db.execute('SELECT * FROM attempts WHERE id BETWEEN 6541 AND 6547 ORDER BY id'))
+    check(digest(checks)==CHECK_RESULTS and json.loads(db.execute(
+        "SELECT value FROM meta WHERE name='api_check'").fetchone()[0])==DIAGNOSTIC,
+        'missing verified personal checks')
+    pairs=evidence({key:json.loads(row[3]) for key,row in zip(JOBS,checks)})
+    return pairs
+
+
+def attempt_run(ident,active):
+    return PARENT if ident<=14 else PREVIOUS if ident<=6540 else DIAGNOSTIC if ident<=6547 else active
 
 
 def check_prefix(db):
@@ -162,9 +192,10 @@ if __name__=='__main__':
     path=D/'private/phase2.sqlite'
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
         check_prefix(db)
-        check(db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==14 and
-              not db.execute("SELECT 1 FROM meta WHERE name IN ('continuation','freeze')").fetchone(),
-              'cannot change continuation after launch')
+        check_transition(db)
+        check(db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==6547 and
+              not db.execute("SELECT 1 FROM meta WHERE name='direct'").fetchone(),
+              'cannot change direct manifest after launch')
     spec = manifest()
     CONTINUATION.write_text(json.dumps(spec,indent=2,sort_keys=True)+'\n')
     print('Continuation SHA-256',digest(spec))

@@ -9,7 +9,9 @@ import report
 
 import numpy as np
 from audit import D, L, S, CFG, audit, check, monitor, digest, rows, save
-from protocol import ARMS, panel, request, jobs, validate, freeze, check_prefix
+from protocol import ARMS, panel, request, jobs, validate, freeze, check_prefix, check_transition, attempt_run
+from personal_api import responses_body
+from gateway import wire
 from stats import (exact_queues, bootstrap, boot_draws, ci, draws, evaluate, aggregate, metric, BANDS)
 
 
@@ -18,7 +20,10 @@ def read(db,spec,items):
     continuing='continuation' in meta
     if continuing:
         check_prefix(db)
-    check(meta.get('continuation',meta['run'])==digest(spec) and 'freeze' in meta
+    if 'direct' in meta:
+        check_transition(db)
+    current=digest(spec)
+    check(meta.get('direct',meta['run'])==current and 'freeze' in meta
           and meta['scheduler']['stage']=='complete','incomplete, unfrozen or foreign')
     w = panel(meta['design'])
     expected = set(jobs(w,{a:r['k'] for a,r in meta['freeze'].items()}))
@@ -29,9 +34,12 @@ def read(db,spec,items):
         a,i,j = key = tuple(json.loads(job))
         s = json.loads(start)
         r = json.loads(result) if result else {}
-        expected_digest=meta['run'] if continuing and ident<=14 else digest(spec)
+        expected_digest=attempt_run(ident,current) if continuing else current
+        api=s.get('api','chat')
         check(s['run']==expected_digest and tuple(s['job'])==key and s['provider']==route
-              and (a=='probe' or route=='lab' or (a=='B' and route=='personal')),'foreign attempt')
+              and (a=='probe' or (api=='chat' and (route=='lab' or (a=='B' and route=='personal')))
+                   or (api=='responses' and route=='personal' and a in ('A','C') and ident>6547)),
+              'foreign attempt')
         counts[a,'attempts'] += 1
         counts[a,'missing_usage'] += int('cost' not in r)
         counts[a,'input'] += r.get('input') or 0
@@ -45,7 +53,9 @@ def read(db,spec,items):
         if not terminal or a=='probe':
             continue
         body = request(a,'medium' if a=='B' else meta['effort'],items[i])
+        payload=responses_body(body) if api=='responses' else wire(route,body)
         check(key not in records and key in expected and digest(body)==s['request'] and r['provider']==route
+              and digest(payload)==s['wire'] and (api!='responses' or r['effort_echo']=='max')
               and not r['blocked'] and re.fullmatch(r'gpt-6-luna(?:-\d{4}-\d\d-\d\d)?',r['served']) and
               monitor.classify(r['text'],r['finish'])==(r['score'],r['status'])
               and monitor.call_cost(CFG[L],r['input'],r['output'])==r['cost'],'invalid result')
