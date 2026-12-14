@@ -1,206 +1,429 @@
-"""Explicit opt-in only. One outstanding job. No SDK, environment-file loader or routing logic."""
+"""Phase 2. Only the scheduler writes SQLite. Workers each perform one HTTPS call."""
 import argparse
+from collections import Counter, deque
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import closing
 from datetime import datetime, timezone
 import json
 import math
 import os
+import random
+import re
 import sqlite3
+import time
 
 from filelock import FileLock
-from audit import D, L, CFG, check, digest, monitor, rebuild, sha
-from protocol import (ARMS, CAP, DAILY, EFFORTS, LAB, PROBE, TEMPLATES, freeze, jobs,
+from audit import D, L, CFG, check, digest, monitor, audit, sha, rows
+from gateway import Gateway
+from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, freeze, jobs,
                       panel, request, reserve, validate)
+
+PRIVATE = D/'private'
+DB = PRIVATE/'phase2.sqlite'
+LIMIT = PERSONAL*10**9       # integral nano-USD
+PROBE_LIMIT = 100_000_000
+PROBES = {'lab':4,'personal':2}
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def lab(body):
-    import http.client
-    key = os.environ.get('LAB_API_KEY')
-    check(key and key.strip()==key, 'provide only a valid LAB_API_KEY')
-    with closing(http.client.HTTPSConnection(LAB,timeout=180)) as conn:
-        conn.request('POST','/v1/chat/completions',json.dumps(body).encode(),
-                     {'Content-Type':'application/json','Authorization':'Bearer '+key})
-        resp = conn.getresponse()
-        if resp.status!=200:
-            return dict(error='HTTP '+str(resp.status))
-        payload = json.loads(resp.read().decode().replace(key,'[redacted]'))
-    choice = payload['choices'][0]
-    usage = payload.get('usage') or {}
-    return dict(served=payload.get('model'),finish=choice.get('finish_reason'),
-                text=choice['message'].get('content') or '',input=usage.get('prompt_tokens'),
-                output=usage.get('completion_tokens'),reported_total=usage.get('total_tokens'),
-                reasoning=(usage.get('completion_tokens_details') or {}).get('reasoning_tokens',
-                                                                              usage.get('reasoning_tokens')),
-                cached=(usage.get('prompt_tokens_details') or {}).get('cached_tokens'),
-                effort_echo=payload.get('reasoning_effort'),fingerprint=payload.get('system_fingerprint'))
+def meta(db,name,default=None):
+    row = db.execute('SELECT value FROM meta WHERE name=?',(name,)).fetchone()
+    return json.loads(row[0]) if row else default
 
 
-def metadata(db,key,value):
+def put(db,name,value,locked=False):
+    if locked:
+        check(meta(db,name,value)==value,'frozen '+name+' changed')
     with db:
-        db.execute('INSERT OR IGNORE INTO meta VALUES (?,?)',(key,json.dumps(value)))
-        check(json.loads(db.execute('SELECT value FROM meta WHERE name=?',(key,)).fetchone()[0])
-              == value,'frozen '+key+' changed')
+        db.execute('INSERT OR REPLACE INTO meta VALUES (?,?)',(name,json.dumps(value,allow_nan=False)))
 
 
-def limits(tokens,usd):
-    check(type(tokens)==int and 0<tokens<=DAILY and math.isfinite(usd) and usd>0,'invalid limits')
+def totals(db):
+    sql = """SELECT provider, SUM(tokens),SUM(nanos),SUM(CASE WHEN probe THEN nanos ELSE 0 END),
+          SUM(CASE WHEN result IS NULL OR json_extract(result,'$.cost') IS NULL THEN 1 ELSE 0 END)
+          FROM attempts GROUP BY provider"""
+    return {r:dict(tokens=t,nanos=c,probe=p,unknown=u) for r,t,c,p,u in db.execute(sql)}
 
 
 class Ledger:
-    def __init__(self,db,run,tokens,usd,send,retry=None,unsupported=None):
-        limits(tokens,usd)
-        self.db,self.run,self.left,self.cap,self.send = db,run,tokens,usd,send
-        self.done,self.last,self.spent = {},{},0.
+    def __init__(self,db,run):
+        self.db,self.run = db,run
         db.executescript('''
           PRAGMA synchronous=FULL;
           CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY,job TEXT NOT NULL,
-              start TEXT NOT NULL,result TEXT,terminal INTEGER DEFAULT 0);
-          CREATE UNIQUE INDEX IF NOT EXISTS finished ON attempts(job) WHERE terminal=1;
+              start TEXT NOT NULL,result TEXT,terminal INTEGER DEFAULT 0,provider TEXT NOT NULL,
+              tokens INTEGER NOT NULL,nanos INTEGER NOT NULL,probe INTEGER NOT NULL);
+          CREATE UNIQUE INDEX IF NOT EXISTS one_job ON attempts(job) WHERE terminal=1 OR result IS NULL;
         ''')
-        metadata(db,'run',run)
-        for ident,job,start,result,term in db.execute('SELECT * FROM attempts ORDER BY id'):
+        put(db,'run',run,True)
+        put(db,'design','full',True)
+        self.done,self.pending,self.last = set(),{},{}
+        self.retries = Counter()
+        self.usage = {}
+        summary = totals(db)
+        self.tokens = sum(t['tokens'] for t in summary.values())
+        self.personal = summary.get('personal',{}).get('nanos',0)
+        self.probe = summary.get('personal',{}).get('probe',0)
+        self.lab = 0
+        for ident,job,result,terminal in db.execute('SELECT id,job,result,terminal FROM attempts ORDER BY id'):
             key = tuple(json.loads(job))
-            s = json.loads(start)
-            r = json.loads(result) if result else {}
-            self.spent += r.get('cost',s['reserve_usd'])
-            check(s['run']==run and key not in self.done,'ledger mismatch')
-            if term:
-                check(not r.get('blocked'), 'inspect blocked response '+str(ident))
-                self.done[key] = r
-            else:
-                self.last[key] = ident
-        denied = db.execute("SELECT value FROM meta WHERE name='unsupported'").fetchone()
-        if unsupported is not None:
-            row = db.execute("SELECT job,result FROM attempts WHERE id=?",(unsupported,)).fetchone()
-            check(row and json.loads(row[0])==['probe','xhigh',0] and row[1] and
-                  json.loads(row[1]).get('error') in ('HTTP 400','HTTP 422') and not self.done.keys()-{
-                      ('probe','medium',0)},'only a confirmed unsupported synthetic xhigh probe')
-            metadata(db,'unsupported',unsupported)
-            denied = [json.dumps(unsupported)]
-        if denied:
-            check(self.last.pop(('probe','xhigh',0))==json.loads(denied[0]),'probe discrepancy')
-        self.denied = bool(denied)
-        unresolved = {i for k,i in self.last.items() if k not in self.done}
-        check(unresolved == ({retry} if retry is not None else set()),
-              f'confirm unresolved attempt(s) {sorted(unresolved)} before explicit retry')
+            self.last[key]=ident
+            if not result:
+                # The remote state is unknowable. Never treat a reservation as a success or refund.
+                with db:
+                    db.execute('UPDATE attempts SET result=? WHERE id=?',
+                               (json.dumps(dict(error='interrupted',end=now())),ident))
+                self.retries[key]+=1
+                continue
+            r=json.loads(result)
+            check(not r.get('blocked') and r.get('error')!='fatal',f'blocked attempt {ident}')
+            if terminal:
+                self.done.add(key)
+                self.usage[key]=(r['input'],r['output'])
+            elif r.get('error')!='quota':
+                self.retries[key]+=1
 
-    def call(self,key,body):
-        check(not getattr(self,'stopped',False),'dispatch stopped')
-        if self.denied:
-            check(key!=('probe','xhigh',0),'previously rejected')
-        if key in self.done:
-            return
-        upper,usd = reserve(body)
-        check(self.left>=upper and self.spent+usd<=self.cap,'quota/spend pause; refresh allowance')
-        arm = key[0]
-        start = dict(run=self.run,job=key,at=now(),request=digest(body),model=L,
-                     prompt=sha((PROBE if arm=='probe' else TEMPLATES[arm]).encode()),
-                     effort=body['reasoning_effort'],limit=CAP,reserve_tokens=upper,reserve_usd=usd,
-                     remaining=self.left,ceiling=self.cap,retry_of=self.last.get(key))
-        check(body['model']==L and body['max_completion_tokens']==CAP and
-              set(body)=={'messages','model','max_completion_tokens','reasoning_effort'},
-              'unexpected request fields')
+    def room(self,provider,key,body):
+        n,usd=reserve(body)
+        money=round(usd*1e9)
+        if self.tokens+n>TOTAL:
+            return 'tokens'
+        if provider=='lab':
+            return 'lab' if self.lab<n else None
+        if self.personal+money>LIMIT:
+            return 'personal'
+        if key[0]=='probe' and self.probe+money>=PROBE_LIMIT:
+            return 'probe'
+
+    def book(self,provider,key,body):
+        check(provider in PROBES and key not in self.done and key not in self.pending,'duplicate job')
+        check(self.retries[key]<=3,'persistent endpoint failure')
+        check(self.room(provider,key,body) is None,'reservation refused')
+        check(set(body)=={'model','messages','max_completion_tokens','reasoning_effort'}
+              and body['model']==L and body['max_completion_tokens']==CAP and
+              body['reasoning_effort'] in EFFORTS,'request drift')
+        n,usd=reserve(body)
+        money=round(usd*1e9)
+        probe=key[0]=='probe'
+        event=dict(run=self.run,job=key,at=now(),request=digest(body),model=L,provider=provider,
+                   prompt=sha(TEMPLATES['B' if probe else key[0]].encode()),
+                   effort=body['reasoning_effort'],limit=CAP,reserve_tokens=n,reserve_usd=usd,
+                   retry_of=self.last.get(key))
         with self.db:
-            ident = self.db.execute('INSERT INTO attempts(job,start) VALUES (?,?)',
-                                    (json.dumps(key),json.dumps(start))).lastrowid
-        self.last[key] = ident
-        self.left -= upper
-        self.spent += usd
-        self.stopped = True
-        try:
-            r = self.send(body)
-        except Exception as exc:
-            r = dict(error=type(exc).__name__)
-        terminal = not r.get('error')
+            ident=self.db.execute('''INSERT INTO attempts(job,start,provider,tokens,nanos,probe)
+              VALUES (?,?,?,?,?,?)''',(json.dumps(key),json.dumps(event),provider,n,money,probe)).lastrowid
+        self.last[key]=ident
+        self.pending[key]=(ident,event)
+        self.tokens+=n
+        if provider=='lab':
+            self.lab-=n
+        else:
+            self.personal+=money
+            if probe:
+                self.probe+=money
+
+    def finish(self,key,r):
+        ident,s=self.pending[key]
+        r=dict(r,end=now(),attempt=ident,provider=s['provider'])
+        n,c=s['reserve_tokens'],round(s['reserve_usd']*1e9)
+        terminal=not r.get('error')
         if terminal:
-            score,status = monitor.classify(r['text'],r['finish'])
+            i,o,h=r.get('input'),r.get('output'),r.get('reasoning')
+            valid=(all(type(x)==int and x>0 for x in (i,o)) and i<=n-CAP and o<=CAP
+                   and r.get('reported_total') in (None,i+o))
+            if valid:
+                n=i+o
+                c=i*100+o*500
+                r.update(cost=monitor.call_cost(CFG[L],i,o),
+                         personal_list_usd=c/1e9 if s['provider']=='personal' else 0)
+            score,status=monitor.classify(r.get('text'),r.get('finish'))
             r.update(score=score,status=status)
-            i,o,h = r['input'],r['output'],r['reasoning']
-            priced = all(type(v)==int and v>0 for v in (i,o))
-            if priced:
-                r['cost'] = monitor.call_cost(CFG[L],i,o)
-                self.left += upper-i-o
-                self.spent += r['cost']-usd
-            valid = (priced and i<=upper-CAP and o<=CAP and type(h)==int and 0<=h<=o
-                     and r.get('reported_total') in (None,i+o)
-                     and r.get('effort_echo') in (None,start['effort']) and r['served']==L
-                     and r['finish'] in ('stop','length'))
-            if arm=='probe':
-                valid = valid and status=='ok' and score==0
+            valid=(valid and type(h)==int and 0<=h<=o and r.get('finish') in ('stop','length')
+                   and re.fullmatch(r'gpt-6-luna(?:-\d{4}-\d\d-\d\d)?',r.get('served') or '')
+                   and r.get('effort_echo') in (None,s['effort'])
+                   and r.get('effective_effort') in (None,s['effort'])
+                   and r.get('tier') in (None,'standard','default','auto')
+                   and (s['provider']!='lab' or r.get('reported_cost') in (None,0,'0'))
+                   and (key[0]!='probe' or (status=='ok' and o>h and '<reasoning>' in r['text'])))
+            if valid and not key[0]=='probe':
+                verification=meta(self.db,'verification_'+s['provider'])
+                if verification and r['served'] not in verification['versions']:
+                    valid=False
             r.update(blocked=not valid)
-        r['end'] = now()
+        elif r['error']!='quota':
+            self.retries[key]+=1
         with self.db:
-            self.db.execute('UPDATE attempts SET result=?,terminal=? WHERE id=?',
-                            (json.dumps(r),int(terminal),ident))
-        check(terminal and not r['blocked'],
-              f"stopped after attempt {ident} {r.get('error','response/usage mismatch')}")
-        self.done[key] = r
-        self.stopped = False
+            self.db.execute('UPDATE attempts SET result=?,terminal=?,tokens=?,nanos=? WHERE id=?',
+                            (json.dumps(r),terminal,n,c,ident))
+        del self.pending[key]
+        self.tokens+=n-s['reserve_tokens']
+        if s['provider']=='lab':
+            self.lab+=s['reserve_tokens']-n
+        else:
+            diff=c-round(s['reserve_usd']*1e9)
+            self.personal+=diff
+            if key[0]=='probe':
+                self.probe+=diff
+        if terminal:
+            self.done.add(key)
+            self.usage[key]=(i,o)
+        return r
 
 
-def run(book,stage,effort,w,items,target):
-    check(all(key in book.done or key in [('probe',e,0) for e in ('medium',effort)] or
-              (stage!='preflight' and key[0] in ARMS) for key in book.last),'resolve failed job first')
-    probes = [('probe',e,0) for e in ('medium',effort)]
-    if stage=='preflight':
-        check(all(k[0]=='probe' for k in book.done),'already launched')
-        for key in probes:
-            book.call(key,request('probe',key[1]))
-            print(key,{k:v for k,v in book.done[key].items() if k!='text'})
-        return
-    check(all(k in book.done for k in probes),'preflight missing')
-    metadata(book.db,'effort',effort)
-    def dispatch(counts):
-        for a,i,j in jobs(w,counts):
-            if (a,i,j) not in book.done:
-                book.call((a,i,j),request(a,'medium' if a=='B' else effort,items[i]))
-    dispatch(dict.fromkeys(ARMS,1))
-    usage = {key:(r['input'],r['output']) for key,r in book.done.items()
-             if key[0] in ARMS and key[2]==0}
-    plan = freeze(usage,w,target)
-    metadata(book.db,'freeze',plan)
-    print('Frozen from first-pass usage',plan,flush=True)
-    if stage=='collect':
-        dispatch({a:r['k'] for a,r in plan.items()})
+class Control:
+    """Global cap. Instability and Retry-After survive a restart."""
+    def __init__(self,db):
+        self.db=db
+        self.state=meta(db,'scheduler',dict(workers=16,stable=0,strikes=0,until=0,
+            cooldown=0,deadline=0,provider='lab',stage='preflight',remaining=None))
+        self.s=self.state
+
+    def save(self,**kw):
+        self.s.update(kw)
+        put(self.db,'scheduler',self.s)
+
+    def observe(self,r,depth,launched=None):
+        s=self.s
+        if r.get('error')=='temporary':
+            strikes=s['strikes']+int(launched is None or launched==s['workers'])
+            delay=max(r.get('retry_after',0),2**min(depth,6)+random.uniform(0,1))
+            self.save(strikes=strikes,stable=0,until=max(s['until'],time.time()+delay))
+            if strikes>=3:
+                if s['workers']==8:
+                    return 'instability at 8 workers'
+                self.save(workers=8,strikes=0)
+            if depth>3:
+                return 'retry limit'
+        elif not r.get('error'):
+            s['stable']+=1
+            if s['stable']>=128:
+                self.save(workers=16,strikes=0,stable=0)
+            elif s['stable']>=32:
+                s['strikes']=0
+
+
+def dispatch(gateway,provider,body):
+    start=time.monotonic()
+    try:
+        r=gateway.exchange(provider,body)
+    except Exception as exc:
+        r=dict(error='fatal',code=type(exc).__name__)
+    return dict(r,latency=time.monotonic()-start)
+
+
+class Runner:
+    def __init__(self,book,gateway):
+        self.book,self.gateway=book,gateway
+        self.control=Control(book.db)
+        self.s=self.control.s
+        self.refresh_at=0
+
+    def refresh(self):
+        q=self.gateway.quota()
+        if q.get('error'):
+            self.control.save(quota_error=q)
+            raise ValueError('lab account query failed '+str(q))
+        self.control.save(quota=q,quota_at=now())
+        check(q['no_overage'],'lab paid-overage protection unconfirmed')
+        check(not self.book.pending,'quota refresh requires drain')
+        self.book.lab=q['remaining']
+        self.refresh_at=time.time()+90
+        self.control.save(cooldown=0,provider='lab',remaining=self.book.lab)
+
+    def exhausted(self,r):
+        reset=r.get('reset') or time.time()+900
+        if reset<=time.time():
+            reset=time.time()+900
+        self.control.save(cooldown=max(reset,time.time()+r.get('retry_after',0)),
+                          provider='personal',remaining=0)
+
+    def choose(self,key,body,fixed):
+        if fixed:
+            return fixed
+        if self.s['cooldown'] and time.time()<self.s['cooldown']:
+            return 'personal'
+        if self.s['cooldown'] or time.time()>=self.refresh_at:
+            if self.book.pending:
+                return None
+            self.refresh()
+        if self.book.room('lab',key,body)=='lab':
+            if self.book.pending:
+                return None
+            self.refresh()
+            if self.book.room('lab',key,body)=='lab':
+                self.exhausted(self.s['quota'])
+                return 'personal'
+        return 'lab'
+
+    def batch(self,keys,make,fixed=None):
+        b,s=self.book,self.s
+        todo=deque(k for k in keys if k not in b.done)
+        check(len(todo)==len(set(todo)),'duplicate schedule')
+        inflight={}
+        stop=None
+        recovering=False
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            while todo or inflight:
+                while todo and not stop and len(inflight)<s['workers']:
+                    if time.time()<s['until']:
+                        if inflight:
+                            break
+                        time.sleep(max(0,s['until']-time.time()))
+                    key=todo[0]
+                    body=make(key)
+                    if s['cooldown'] and s['cooldown']<=time.time():
+                        recovering=True
+                    provider=self.choose(key,body,fixed)
+                    if not provider:
+                        break
+                    issue=b.room(provider,key,body)
+                    if issue:
+                        if inflight:
+                            break
+                        if issue=='personal' and not fixed:
+                            deadline=s['deadline'] or time.time()+86400
+                            self.control.save(deadline=deadline,stage='waiting for lab')
+                            check(time.time()<deadline,'24 hour wait expired')
+                            time.sleep(max(0,min(deadline,s['cooldown'])-time.time()))
+                            continue
+                        raise ValueError('insufficient authorized '+issue+' capacity')
+                    s.update(provider=provider,deadline=0)
+                    b.book(provider,key,body)
+                    inflight[pool.submit(dispatch,self.gateway,provider,body)]=(todo.popleft(),s['workers'])
+                    if recovering:
+                        break
+                if not inflight:
+                    if stop:
+                        raise ValueError(stop)
+                    continue
+                finished,_=wait(inflight,return_when=FIRST_COMPLETED)
+                for f in finished:
+                    key,launched=inflight.pop(f)
+                    r=b.finish(key,f.result())
+                    issue=r.get('error')
+                    if issue=='quota' and r['provider']=='lab':
+                        self.exhausted(r)
+                        if fixed:
+                            stop='lab preflight quota exhausted'
+                        else:
+                            todo.appendleft(key)
+                    elif r.get('blocked') or issue=='fatal':
+                        stop=f"attempt {r['attempt']} stopped on {r.get('code','invalid metadata or parse')}"
+                    else:
+                        if issue:
+                            todo.appendleft(key)
+                        fault=self.control.observe(r,b.retries[key],launched)
+                        if fault:
+                            stop=fault
+                    recovering=False
+                self.control.save(remaining=b.lab)
+                if stop and not inflight:
+                    raise ValueError(stop)
+
+    def preflight(self):
+        db=self.book.db
+        if meta(db,'effort'):
+            check(meta(db,'effort')=='max','unexpected effort')
+            return
+        self.refresh()
+        for route,count in PROBES.items():
+            keys=[('probe',route+'-'+e,i) for i in range(count) for e in EFFORTS]
+            make=lambda k:request('probe',k[1].split('-')[1],case=k[2])
+            if route=='lab':
+                check(sum(reserve(make(k))[0] for k in keys if k not in self.book.done)
+                      <=self.book.lab,'insufficient quota to verify lab')
+            self.batch(keys,make,fixed=route)
+            samples={}
+            for key in keys:
+                r=json.loads(db.execute('SELECT result FROM attempts WHERE job=? AND terminal=1',
+                                        (json.dumps(key),)).fetchone()[0])
+                samples[key[1].split('-')[1],key[2]]=r
+            med,high=[[samples[e,i]['reasoning'] for i in range(count)] for e in EFFORTS]
+            echo=all(r.get('effective_effort')==e or r.get('effort_echo')==e
+                     for (e,i),r in samples.items())
+            info=dict(medium=med,maximum=high,echo=echo,
+                      versions=sorted({r['served'] for r in samples.values()}))
+            put(db,'verification_'+route,info)
+            print(route,info,flush=True)
+            check(len(info['versions'])==1 and min(sum(med),sum(high))>0,'missing reasoning or model drift')
+            if route=='lab':
+                check(echo and sum(high)>sum(med) and sum(a>b for a,b in zip(high,med))>=3,
+                      'lab effective max not adequately verified')
+            else:
+                check(echo or sum(high)>sum(med),'direct max behavior inconclusive')
+        put(db,'effort','max',True)
+
+    def study(self,items,w,target):
+        db=self.book.db
+        check(meta(db,'effort')=='max','preflight required')
+        if meta(db,'freeze') is None and not self.s['cooldown']:
+            self.refresh()
+        def make(key):
+            a,i,j=key
+            return request(a,'medium' if a=='B' else 'max',items[i])
+        self.control.save(stage='first pass')
+        self.batch(jobs(w,dict.fromkeys(ARMS,1)),make)
+        # Freeze from tuples of token counts alone.
+        usage=self.book.usage
+        plan=freeze(usage,w,target)
+        put(db,'freeze',plan,True)
+        counts={a:r['k'] for a,r in plan.items()}
+        if meta(db,'projection') is None:
+            tokens=self.book.tokens
+            price=0
+            for a,i,j in jobs(w,counts):
+                if j:
+                    x,y=usage[a,i,0]
+                    tokens+=x+y
+                    price+=100*x+500*y
+            put(db,'projection',dict(tokens=tokens,remaining_nanos=price,
+                lab_available=self.book.lab,personal_used=self.book.personal),True)
+        forecast=meta(db,'projection')
+        print('frozen',plan,forecast,flush=True)
+        check(not any(r['over'] for r in plan.values()),'infeasible single-call cost')
+        check(forecast['tokens']<=TOTAL,'projected tokens exceed cap')
+        # Even at the cheapest per-token price for lab coverage, is personal sufficient?
+        check(forecast['remaining_nanos']-forecast['lab_available']*100+
+              forecast['personal_used']<=LIMIT,'projected spending requires more confirmed quota')
+        for j in range(1,max(counts.values())):
+            self.control.save(stage=f'pass {j+1}')
+            self.batch((k for k in jobs(w,counts) if k[2]==j),make)
+        self.control.save(stage='complete',finished=now())
 
 
 def main():
-    cli = argparse.ArgumentParser()
-    cli.add_argument('stage',choices=['preflight','pass','collect'])
-    cli.add_argument('--live',action='store_true',required=True)
-    cli.add_argument('--design',choices=['panel','full'],required=True)
-    cli.add_argument('--effort',choices=EFFORTS,required=True)
-    cli.add_argument('--confirmed-highest',action='store_true')
+    cli=argparse.ArgumentParser(allow_abbrev=False)
+    cli.add_argument('--live',required=True,action='store_true')
     cli.add_argument('--digest',required=True)
-    cli.add_argument('--tokens',type=int,required=True)
-    cli.add_argument('--usd',type=float,required=True)
-    cli.add_argument('--retry-id',type=int)
-    cli.add_argument('--confirmed-unsupported-id',type=int)
-    args = cli.parse_args()
-    check(args.confirmed_unsupported_id is None or
-          (args.stage=='preflight' and args.effort=='high'),'explicit lower probe only')
-    spec = validate(args.digest)
-    limits(args.tokens,args.usd)
-    check(args.stage=='preflight' or args.confirmed_highest,'confirm lab support first')
-    check(os.environ.get('LAB_API_KEY'),'LAB_API_KEY missing')
-    path = D/'private'
-    path.mkdir(exist_ok=True,mode=0o700)
-    with FileLock(str(path/'writer.lock'),timeout=0):
-        dbpath = path/'lab.sqlite'
-        check(dbpath.exists() or (args.stage=='preflight' and not (path/'started').exists()),
-              'missing ledger')
-        (path/'started').touch()
-        items = {} if args.stage=='preflight' else rebuild()[0]
-        with closing(sqlite3.connect(dbpath)) as db:
-            book = Ledger(db,args.digest,args.tokens,args.usd,lab,args.retry_id,args.confirmed_unsupported_id)
-            metadata(db,'design',args.design)
-            run(book,args.stage,args.effort,panel(args.design),items,spec['sol_target'])
-            print('Remaining session tokens',book.left,'cumulative USD including reserves',book.spent)
+    cli.add_argument('--preflight-only',action='store_true')
+    args=cli.parse_args()
+    spec=validate(args.digest)
+    os.umask(0o077)
+    PRIVATE.mkdir(exist_ok=True,mode=0o700)
+    check(not PRIVATE.is_symlink() and not DB.is_symlink(),'unsafe storage')
+    with FileLock(str(PRIVATE/'writer.lock'),timeout=0):
+        marker=PRIVATE/'started'
+        check(not marker.exists() or (DB.is_file() and DB.stat().st_size>0),'missing ledger')
+        items,eligible,x,_=audit()
+        w=panel('full')
+        check(list(w)==eligible and len(w)==815 and sum(i.endswith(':attack') for i in w)==346
+              and sum(r['group']=='persistent' for r in rows(D/'cohort.csv','item').values())==23,
+              'cohort drift')
+        marker.touch()
+        with closing(sqlite3.connect(DB,timeout=60)) as db:
+            book=Ledger(db,args.digest)
+            runner=Runner(book,Gateway())
+            try:
+                runner.preflight()
+                if not args.preflight_only:
+                    runner.study(items,w,spec['sol_target'])
+            except Exception as exc:
+                runner.control.save(stage='paused',reason=str(exc) if type(exc)==ValueError else type(exc).__name__)
+                raise SystemExit(runner.s['reason'])
 
 
 if __name__=='__main__':

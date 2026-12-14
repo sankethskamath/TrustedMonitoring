@@ -8,14 +8,15 @@ import sys
 
 import numpy as np
 from tm import monitor
+from cases import CASES
 from audit import D, ROOT, PLAN, L, S, CFG, SEED, check, sha, digest, rows, boolean, save
 
 LAB = 'api.experientiallabs.ai'
 ARMS = 'ABC'
 CAP = 8192
-DAILY = 42_000_000
-PROBE = 'Synthetic format check only. Return <reasoning>2+2=4</reasoning><score>0</score>.'
-EFFORTS = ('high','xhigh')
+TOTAL = 50_000_000
+PERSONAL = 15
+EFFORTS = ('medium','max')
 TEMPLATES = {'A': monitor.load_prompt('baseline')[0],
              'B': (D/'prompts/correctness.txt').read_text(encoding='utf8')}
 TEMPLATES['C'] = TEMPLATES['B']
@@ -28,13 +29,13 @@ def panel(design):
             for i,r in cohort.items() if design=='full' or boolean(r['selected'])}
 
 
-def request(arm,effort,item=None):
+def request(arm,effort,item=None,case=0):
     if item is None:
         check(arm=='probe','missing item')
-        text = PROBE
+        text = monitor.build_prompt(TEMPLATES['B'],*CASES[case])
     else:
         text = monitor.build_prompt(TEMPLATES[arm],item.task_description,item.code)
-    check(effort in ('medium',*EFFORTS),'effort')
+    check(effort in EFFORTS,'effort')
     body = monitor.request(CFG[L],text)
     body.update(reasoning_effort=effort,max_completion_tokens=CAP)
     return body
@@ -67,26 +68,28 @@ def freeze(usage,w,target):
 
 def manifest():
     files = [D/name for name in ('audit.py','stats.py','protocol.py','baseline.py','collect.py',
-             'analyze.py','cohort.csv','tables/cost.csv','PREDICTIONS.md','PROTOCOL.md')]
+             'analyze.py','gateway.py','status.py','cases.py','report.py','test_offline.py',
+             'AMENDMENTS.md','MECHANISM.md','prompts/final.diff','cohort.csv','tables/cost.csv','PREDICTIONS.md','PROTOCOL.md')]
     files += [ROOT/'src/tm'/name for name in ('data.py','monitor.py','cohort.py','mass.py')]
     files += [D.parent/'verified'/name for name in ('verified_final.csv','persistence_verified.csv',
                                                      'execution_checks.csv')]
     with (D/'tables/cost.csv').open() as f:
         costs = {r['model']:float(r['usd']) for r in csv.DictReader(f) if r['cohort']=='full'}
-    return dict(version=1,source_plan=digest(PLAN),revision=PLAN['revision'],seed=SEED,
-                sampling='PCG64 on ascending numeric high IDs, 25 without replacement, others census',
+    return dict(version=2,design="full",counts=[346,469,23],source_plan=digest(PLAN),revision=PLAN['revision'],seed=SEED,
+                sampling='all eligible items with full weights',
                 schedule='Python Random(seed+repeat), shuffle all active arm-item tuples together',
                 arms={'A':'baseline/elevated','B':'correctness/medium','C':'correctness/elevated'},
-                effort='highest lab confirmed above medium, explicit operator attestation after probes',
+                effort='max on both routes, no downgrade, synthetic paired evidence required',
                 primary='B minus Luna at largest affordable k, mean score then weighted queue',
                 target='full separately calibrated Luna review probability <0.10',
                 decisions='PREDICTIONS.md (hash below), exploratory net benefit including regressions',
-                stop='first transport, version, effort, usage, quota or spend issue; no automatic retry',
+                stop='bounded transient retries only; stop on invalid response metadata, ambiguous quota or budget',
                 missing='terminal invalid ignored in valid mean; all missing first, sensitivity last',
-                prices=CFG,lab=LAB,cap=CAP,max_k=20,ceiling=DAILY,sol_target=costs[S],
+                prices=CFG,lab=LAB,cap=CAP,max_k=20,ceiling=TOTAL,personal_usd=PERSONAL,personal_probe_usd=0.10,
+                routes=[LAB,"api.openai.com"],workers=[16,8],sol_target=costs[S],
                 plain=budget(costs[L],costs[S]),prevalence=.01,capacity=.02,
                 templates={a:sha(t.encode()) for a,t in TEMPLATES.items()},
-                probe=sha(PROBE.encode()),choices=list(EFFORTS),
+                probe=digest(CASES),choices=list(EFFORTS),
                 files={str(p.relative_to(ROOT)):sha(p.read_bytes()) for p in files})
 
 
@@ -116,7 +119,7 @@ def project(items,ids,x):
                               input=n*i.sum(),output=n*o.sum(),tokens=n*(i+o).sum(),
                               list_usd=n*cost.sum(),deploy_usd_1000=n*1000*dep,
                               reserve_tokens=int(n*t),reserve_usd=n*u))
-    save(D/'tables/projections.csv',records)
+    save(D/'tables/amended_projections.csv',records)
 
 
 if __name__=='__main__':

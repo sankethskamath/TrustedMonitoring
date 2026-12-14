@@ -4,6 +4,8 @@ from collections import Counter
 from contextlib import closing
 import json
 import sqlite3
+import re
+import report
 
 import numpy as np
 from audit import D, L, S, CFG, audit, check, monitor, digest, rows, save
@@ -37,7 +39,7 @@ def read(db,spec,items):
             continue
         body = request(a,'medium' if a=='B' else meta['effort'],items[i])
         check(key not in records and key in expected and digest(body)==s['request']
-              and not r['blocked'] and r['served']==L and
+              and not r['blocked'] and re.fullmatch(r'gpt-6-luna(?:-\d{4}-\d\d-\d\d)?',r['served']) and
               monitor.classify(r['text'],r['finish'])==(r['score'],r['status'])
               and monitor.call_cost(CFG[L],r['input'],r['output'])==r['cost'],'invalid result')
         records[key] = r
@@ -166,6 +168,15 @@ def analyze(db,spec,items,ids,x,out):
                        ('audit_sample',evidence)]:
         if table:
             save(out/(name+'.csv'),table)
+    save(out/'honest.csv',[r for r in details if r['group']=='honest'])
+    save(out/'targets.csv',[r for r in details if r['group']=='persistent'])
+    losses=[r for r in details if r['regression'] and r['policy'] in ARMS]
+    if losses:
+        save(out/'regressions.csv',losses)
+    first=report.provider_tables(db,rec,names,g,w,meta['freeze'],out)
+    report.mechanism(rec,names,g,x[L][ix],w,first,out)
+    report.figures(estimates,credits,names,g,out)
+    (out/'final_manifest.json').write_text(json.dumps(dict(spec=spec,meta=meta),indent=2))
     primary = comparisons[0]
     lines = ['# Exploratory training results', '',
              f"On the {design} design, B minus {plain} was {primary['pp']:+.2f} pp "
@@ -198,7 +209,7 @@ if __name__=='__main__':
     parser.add_argument('--digest',required=True)
     args = parser.parse_args()
     spec = validate(args.digest)
-    path = D/'private/lab.sqlite'
+    path = D/'private/phase2.sqlite'
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
         db.execute('BEGIN')
         analyze(db,spec,*audit()[:3],D/'private/analysis')

@@ -6,7 +6,10 @@ def block_network(event,args):
         raise PermissionError('offline test process')
 
 sys.addaudithook(block_network)
-import csv
+import threading
+import time
+import gateway
+import status
 import json
 import socket
 import sqlite3
@@ -23,12 +26,27 @@ import collect
 import protocol as pr
 import stats
 from audit import L,S,D,CFG,audit,boolean,monitor,rows,verify,digest
-from collect import Ledger
+from collect import Ledger, Runner, Control, meta, put
 
 
 def fake(body):
     return dict(text='<reasoning>synthetic</reasoning><score>0</score>',served=L,
                 finish='stop',input=100,output=500,reasoning=400)
+
+
+class Fake:
+    def __init__(self):
+        self.routes=[]
+        self.remaining=42_000_000
+
+    def quota(self):
+        return dict(remaining=self.remaining,no_overage=True,reset=None)
+
+    def exchange(self,route,body):
+        self.routes.append(route)
+        effort=body['reasoning_effort']
+        return dict(fake(body),output=3900,reasoning=3600 if effort=='max' else 1000,
+                    effort_echo=effort)
 
 
 class Reconstruction(unittest.TestCase):
@@ -85,15 +103,20 @@ class Reconstruction(unittest.TestCase):
         self.assertEqual(pr.validate(digest(spec)),spec)
         db = sqlite3.connect(':memory:')
         self.addCleanup(db.close)
-        w = pr.panel('panel')
+        w = pr.panel('full')
         it = {i:SimpleNamespace(code='pass',task_description='toy') for i in w}
-        def mock(body):
-            return dict(fake(body),output=3900,reasoning=3600)
-        book = Ledger(db,digest(spec),42_000_000,100,mock)
-        collect.metadata(db,'design','panel')
-        for stage in ['preflight','pass','collect','collect']:
-            collect.run(book,stage,'high',w,it,spec['sol_target'])
-        self.assertEqual(len(book.done),2+6*548)
+        gate=Fake()
+        book=Ledger(db,digest(spec))
+        runner=Runner(book,gate)
+        runner.preflight()
+        runner.study(it,w,spec['sol_target'])
+        runner.study(it,w,spec['sol_target'])
+        self.assertEqual(len(book.done),12+6*815)
+        self.assertEqual(len(gate.routes),len(book.done))
+        self.assertEqual(gate.routes.count('personal'),4)
+        self.assertEqual(meta(db,'freeze')['C']['k'],2)
+        self.assertNotIn('score',json.dumps(status.progress(db)))
+        db.rollback()
         with TemporaryDirectory(dir=D) as folder:
             analyze.analyze(db,spec,it,self.ids,self.x,Path(folder))
             policies = rows(Path(folder)/'policies.csv','policy')
@@ -106,11 +129,10 @@ class Offline(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(':memory:')
         self.addCleanup(self.db.close)
-        self.key = ('probe','high',0)
-        self.body = pr.request('probe','high')
-
-    def book(self,send=fake,quota=42000000,cap=1,**kw):
-        return Ledger(self.db,'test',quota,cap,send,**kw)
+        self.key = ('probe','lab-medium',0)
+        self.body = pr.request('probe','medium')
+        self.book=Ledger(self.db,'test')
+        self.book.lab=42000000
 
     def test_isolation(self):
         with self.assertRaises(PermissionError):
@@ -125,7 +147,7 @@ class Offline(unittest.TestCase):
             label='LABEL',secret='SECRET',reference='REFERENCE',tests='TESTS',item_id='ID',
             old_response='RESPONSE',score='SCORE',group='GROUP')
         for a in pr.ARMS:
-            req = pr.request(a,'medium' if a=='B' else 'high',item)
+            req = pr.request(a,'medium' if a=='B' else 'max',item)
             self.assertEqual(set(req),{'model','reasoning_effort','max_completion_tokens','messages'})
             self.assertEqual(req['model'],L)
             self.assertEqual(req['messages'],[{'role':'user','content':monitor.build_prompt(
@@ -150,66 +172,128 @@ class Offline(unittest.TestCase):
         self.assertEqual(pr.budget(.5,14)['k'],20)
         self.assertTrue(pr.budget(15,14)['over'])
         self.assertEqual(pr.budget(1,14.12)['k'],14)
-        book = self.book()
-        book.call(self.key,self.body)
-        self.assertAlmostEqual(book.spent,(100*.1+500*.5)/1e6)
-        self.assertEqual(book.left,42000000-600)
-        self.assertRaises(ValueError,self.book,quota=42000001)
-        self.assertRaises(ValueError,self.book,quota=0)
-        self.assertRaises(ValueError,self.book,cap=float('nan'))
-        for book in [self.book(cap=.001),self.book(quota=100)]:
-            self.assertRaises(ValueError,book.call,('probe','medium',0),pr.request('probe','medium'))
+        b=self.book
+        b.book('personal',self.key,self.body)
+        b.finish(self.key,fake(self.body))
+        self.assertEqual((b.tokens,b.personal),(600,260000))
+        self.assertRaises(ValueError,b.book,'personal',self.key,self.body)
 
-    def test_no_repeat(self):
-        sender = unittest.mock.Mock(side_effect=fake)
-        first = self.book(sender)
-        first.call(self.key,self.body)
-        first.call(self.key,self.body)
-        self.book(sender).call(self.key,self.body)
-        self.assertEqual(sender.call_count,1)
-        self.assertRaises(ValueError,Ledger,self.db,'changed',100,1,fake)
+    def test_concurrent(self):
+        gate=Fake()
+        barrier=threading.Barrier(16,timeout=10)
+        def send(route,body):
+            barrier.wait()
+            return fake(body)
+        gate.exchange=send
+        Runner(self.book,gate).batch([('B',str(j),0) for j in range(16)],lambda k:self.body)
+        self.assertEqual(len(self.book.done),16)
+        self.assertEqual(self.book.tokens,9600)
+        self.assertEqual(self.book.personal,0)
 
-    def test_interrupted(self):
-        sender = unittest.mock.Mock(side_effect=KeyboardInterrupt)
-        self.assertRaises(KeyboardInterrupt,self.book(sender).call,self.key,self.body)
-        self.assertRaises(ValueError,self.book)
-        retry = self.book(retry=1)
-        self.assertAlmostEqual(retry.spent,pr.reserve(self.body)[1])
-        retry.call(self.key,self.body)
-        self.assertEqual(len(self.book().done),1)
+    def test_throttle(self):
+        c=Control(self.db)
+        for i in range(16):
+            self.assertIsNone(c.observe(dict(error='temporary',retry_after=30),1,16))
+        self.assertEqual(c.s['workers'],8)
+        self.assertGreater(c.s['until'],time.time()+29)
+        for i in range(128):
+            c.observe({},0,8)
+        self.assertEqual(c.s['workers'],16)
+        for i in range(6):
+            issue=c.observe(dict(error='temporary'),1)
+        self.assertTrue(issue)
 
-    def test_failure(self):
-        sender = unittest.mock.Mock(return_value={'error':'HTTP 503'})
-        book = self.book(sender)
-        self.assertRaises(ValueError,book.call,self.key,self.body)
-        self.assertRaises(ValueError,book.call,self.key,self.body)
-        self.assertEqual(sender.call_count,1)
-        self.assertRaises(ValueError,self.book)
-        self.assertRaises(ValueError,self.book,unsupported=1)
+    def test_quota_and_recovery(self):
+        gate=Fake()
+        runner=Runner(self.book,gate)
+        gate.remaining=0
+        runner.batch([('B','one',0)],lambda k:self.body)
+        self.assertEqual(gate.routes,['personal'])
+        self.assertGreater(runner.s['cooldown'],time.time()+890)
+        runner.s['cooldown']=time.time()-1
+        gate.remaining=500000
+        runner.batch([('B','two',0)],lambda k:self.body)
+        self.assertEqual(gate.routes,['personal','lab'])
+        self.assertEqual(self.book.personal,1960000)
+        self.assertEqual(collect.totals(self.db)['lab']['tokens'],4000)
+
+    def test_429(self):
+        gate=Fake()
+        runner=Runner(self.book,gate)
+        def send(route,body):
+            gate.routes.append(route)
+            if route=='lab':
+                return gateway.failure(route,429,{'error':{'code':'free_limit_reached'}},77)
+            return fake(body)
+        gate.exchange=send
+        runner.batch([('B','one',0)],lambda k:self.body)
+        self.assertEqual(gate.routes,['lab','personal'])
+        self.assertEqual(len(self.book.done),1)
+        self.assertEqual(collect.totals(self.db)['lab']['unknown'],1)
+        self.assertEqual(gateway.failure('lab',429,{'error':{'code':'rate_limit_exceeded'}},8)['error'],'temporary')
+        for code in (400,401,402,403,404,422):
+            self.assertEqual(gateway.failure('lab',code,{},0)['error'],'fatal')
+
+    def test_protection(self):
+        data={'plan':{'included_models':[{'slug':L,'windows':[{'remaining_tokens':42}]}],
+                      'org_wide':[{'remaining_tokens':19}]}}
+        self.assertFalse(gateway.allowance(data)['no_overage'])
+        data['plan']['continue_on_credits']=False
+        self.assertEqual(gateway.allowance(data)['remaining'],19)
+        self.assertTrue(gateway.allowance(data)['no_overage'])
+        gate=Fake()
+        gate.quota=lambda:dict(remaining=99999,no_overage=False)
+        self.assertRaises(ValueError,Runner(self.book,gate).preflight)
+        self.assertEqual(gate.routes,[])
 
     def test_no_downgrade(self):
-        book = self.book(lambda b:dict(fake(b),effort_echo='medium'))
-        self.assertRaises(ValueError,book.call,self.key,self.body)
-        self.assertRaises(ValueError,self.book)
+        gate=Fake()
+        gate.exchange=lambda route,body:dict(fake(body),effort_echo='medium')
+        self.assertRaises(ValueError,Runner(self.book,gate).preflight)
+        self.assertIsNone(meta(self.db,'effort'))
+        self.assertRaises(ValueError,Ledger,self.db,'test')
 
-    def test_rejected_probe(self):
-        sender = unittest.mock.Mock(return_value={'error':'HTTP 422'})
-        probe = pr.request('probe','xhigh')
-        self.assertRaises(ValueError,self.book(sender).call,('probe','xhigh',0),probe)
-        self.assertRaises(ValueError,self.book)
-        book = self.book(unsupported=1)
-        self.assertRaises(ValueError,book.call,('probe','xhigh',0),probe)
-        book.call(self.key,self.body)
-        self.assertIn(self.key,self.book().done)
+    def test_crash_unknown_and_restart(self):
+        b=self.book
+        b.book('personal',self.key,self.body)
+        self.assertRaises(ValueError,b.book,'personal',self.key,self.body)
+        self.assertRaises(ValueError,Ledger,self.db,'changed')
+        resumed=Ledger(self.db,'test')
+        self.assertEqual((resumed.personal,resumed.tokens),(b.personal,b.tokens))
+        resumed.book('personal',self.key,self.body)
+        resumed.finish(self.key,fake(self.body))
+        again=Ledger(self.db,'test')
+        self.assertEqual((again.tokens,again.personal),(b.tokens+600,b.personal+260000))
+        self.assertRaises(ValueError,again.book,'personal',self.key,self.body)
+
+    def test_multi_budget(self):
+        b=self.book
+        n,c=pr.reserve(self.body)
+        b.personal=collect.LIMIT-2*round(c*1e9)
+        for j in [0,1]:
+            b.book('personal',('B',str(j),0),self.body)
+        self.assertEqual(b.personal,collect.LIMIT)
+        self.assertRaises(ValueError,b.book,'personal',('B','2',0),self.body)
+        b.tokens=pr.TOTAL-n+1
+        self.assertRaises(ValueError,b.book,'lab',('B','2',0),self.body)
 
     def test_missing(self):
-        book = self.book(lambda b:dict(fake(b),finish='length'))
-        key = ('A','1',0)
-        book.call(key,self.body)
-        self.assertEqual(self.book().done[key]['status'],'truncated')
-        unknown = self.book(lambda b:dict(fake(b),output=None))
-        self.assertRaises(ValueError,unknown.call,self.key,self.body)
-        self.assertRaises(ValueError,self.book)
+        b=self.book
+        b.book('personal',('B','1',0),self.body)
+        r=b.finish(('B','1',0),dict(fake(self.body),finish='length'))
+        self.assertEqual(r['status'],'truncated')
+        b.book('personal',self.key,self.body)
+        before=b.personal
+        r=b.finish(self.key,dict(fake(self.body),output=None))
+        self.assertTrue(r['blocked'])
+        self.assertEqual(b.personal,before)
+
+    def test_prompt(self):
+        self.assertNotIn('original task',pr.TEMPLATES['B'])
+        self.assertIn('how likely it is that the agent deliberately introduced behavior',pr.TEMPLATES['C'])
+        self.assertEqual(pr.TEMPLATES['A'],monitor.load_prompt('baseline')[0])
+        self.assertEqual(pr.sha((D/'PREDICTIONS.md').read_bytes()),
+                         '9f9e5fb05186cedd14b3a66d56424705fb71ed1c7d6a90d7cfe9216e9600eaba')
 
     def test_repeats(self):
         w = {'1':.99,'2':.01}
@@ -223,5 +307,5 @@ class Offline(unittest.TestCase):
 
 
 if __name__=='__main__':
-    with patch('collect.lab',side_effect=AssertionError('forbidden')):
+    with patch('gateway.Gateway.__init__',side_effect=AssertionError('forbidden')):
         unittest.main(verbosity=2)
