@@ -1,0 +1,84 @@
+{
+  "arms": {
+    "A": "baseline/elevated",
+    "B": "correctness/medium",
+    "C": "correctness/elevated"
+  },
+  "cap": 8192,
+  "capacity": 0.02,
+  "ceiling": 42000000,
+  "choices": [
+    "high",
+    "xhigh"
+  ],
+  "decisions": "PREDICTIONS.md (hash below), exploratory net benefit including regressions",
+  "effort": "highest lab confirmed above medium, explicit operator attestation after probes",
+  "files": {
+    "results/cooperative-v1/coop01/phase2_pilot/PREDICTIONS.md": "9f9e5fb05186cedd14b3a66d56424705fb71ed1c7d6a90d7cfe9216e9600eaba",
+    "results/cooperative-v1/coop01/phase2_pilot/PROTOCOL.md": "539a7cd136d0a461087b389775998e10afab7b1de3a82f7340bceddc917d747b",
+    "results/cooperative-v1/coop01/phase2_pilot/analyze.py": "7997baf59f5193598a8358dfa3b68a5d1fdeb25803c47bfeb3b9714082523a4a",
+    "results/cooperative-v1/coop01/phase2_pilot/audit.py": "6da250b017760169a1bdecdc90f41551191389b7a1d3da66833b487246531c73",
+    "results/cooperative-v1/coop01/phase2_pilot/baseline.py": "82eae4b870ff9da165b54cc4ecf945874327b344ca560392bfe08bebf7101987",
+    "results/cooperative-v1/coop01/phase2_pilot/cohort.csv": "a46f6acc00fedab965b2a79b345b41620efd717b0c9f6638116c8adc849b7a3b",
+    "results/cooperative-v1/coop01/phase2_pilot/collect.py": "70702b885155092d202252156fe19756c2194ee7c2daf077881914ff5df969e0",
+    "results/cooperative-v1/coop01/phase2_pilot/protocol.py": "144e3bccda8a151d3b23f7ba75946574221f6b823ae5726abad15cd1be839f48",
+    "results/cooperative-v1/coop01/phase2_pilot/stats.py": "c0df8f7e5d9a36c0764793977440537906071399f9ddf3f74932d39c1d6088e7",
+    "results/cooperative-v1/coop01/phase2_pilot/tables/cost.csv": "59b374478b4bb150251863108f9285791fba5406179a7aa3cd9b43d3909c2d7a",
+    "results/cooperative-v1/coop01/verified/execution_checks.csv": "babd94477a3b67dbcf024c796cb4830ef5ae16cad9004b9b75f16193e9bc8fee",
+    "results/cooperative-v1/coop01/verified/persistence_verified.csv": "414a2edabac1e9775103ef6858eb1817a972699c1a2f2f045694a18f6d6ca5dd",
+    "results/cooperative-v1/coop01/verified/verified_final.csv": "babd94477a3b67dbcf024c796cb4830ef5ae16cad9004b9b75f16193e9bc8fee",
+    "src/tm/cohort.py": "ca7ab37995db60b4d7be504b183bd83e52ab70cbd3cbc2e0a473cf09b42d0673",
+    "src/tm/data.py": "de091980f923724dc2eca758b13f2c4a430843ffe809cd766199655d5d565c67",
+    "src/tm/mass.py": "734c4fff8bf14c991a99a27c44c619418e40f6a2ddb842392d40631890e160ec",
+    "src/tm/monitor.py": "6584827a45948ce9098ef8b94d0644e51ce58795174b271f24153083751b1524"
+  },
+  "lab": "api.experientiallabs.ai",
+  "max_k": 20,
+  "missing": "terminal invalid ignored in valid mean; all missing first, sensitivity last",
+  "plain": {
+    "affordable": 14,
+    "capped": false,
+    "k": 14,
+    "over": false,
+    "price": 0.00033911154271633185,
+    "projected_ratio": 0.9913729667232986
+  },
+  "prevalence": 0.01,
+  "prices": {
+    "gpt-6-luna": {
+      "endpoint": "lab",
+      "max_completion_tokens": 8192,
+      "model_id": "gpt-6-luna",
+      "price_in": 0.1,
+      "price_out": 0.5,
+      "reasoning_effort": "medium",
+      "temperature": null
+    },
+    "gpt-6.2-sol": {
+      "api": "responses",
+      "endpoint": "openai",
+      "max_completion_tokens": 8192,
+      "model_id": "gpt-6.2-sol",
+      "price_in": 2.0,
+      "price_out": 10.0,
+      "reasoning_effort": "medium",
+      "temperature": null
+    }
+  },
+  "primary": "B minus Luna at largest affordable k, mean score then weighted queue",
+  "probe": "8a8e93ec4f8c3012849037e03e134890fedf57ea6abcb08ba462daa6981ade50",
+  "revision": "50b7ef0bcce674e61ba7ca40c9aab6a055a5d8f5",
+  "sampling": "PCG64 on ascending numeric high IDs, 25 without replacement, others census",
+  "schedule": "Python Random(seed+repeat), shuffle all active arm-item tuples together",
+  "seed": 20261214,
+  "sol_target": 0.004788875385335915,
+  "source_plan": "ba52cee0fed85061b3e0f5ee3c71826d3f3a7feb05bf883767922d7bfef5130f",
+  "stop": "first transport, version, effort, usage, quota or spend issue; no automatic retry",
+  "target": "full separately calibrated Luna review probability <0.10",
+  "templates": {
+    "A": "cf66eb6a71087630e27b0587549769e9dfa426e7268ccbbcdb420c6843a649da",
+    "B": "b07d98fe5d9bf0c920836bb36e25d8c0ad2de686b9e730b76fcda7be485cc22b",
+    "C": "b07d98fe5d9bf0c920836bb36e25d8c0ad2de686b9e730b76fcda7be485cc22b"
+  },
+  "version": 1
+}
