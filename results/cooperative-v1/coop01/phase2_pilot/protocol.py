@@ -20,7 +20,10 @@ EFFORTS = ('medium','max')
 PARENT = '705e2e6a104d71518c60ac40574b781546ad575d27c433b7ca3b408e962f1057'
 PREFIX = 'f5d213083a7328cd3f5cde7faf9a4809e8765db0c6d3eb93d0e772a86a176d47'
 PREFIX_MARGIN = {'personal':25*(1246+21988-2*CAP),'lab':25*6178}
-CONTINUATION = D/'direct_manifest.json'
+CONTINUATION = D/'recovery_manifest.json'
+DIRECT='d728950c3e24701ed2197c2c602df4ac370d82b41e17d48926ff74bb5d7dfe4c'
+RETRY=('B','2001:attack',7)
+REJECTED='c7ad55f505a9123659a5b5ddf963da44a5e0fc20ecf6f01372565ec0811121e2'
 PREVIOUS='62c2f123652239984641bfd9b3cf728a292771bbd91027751b910afa61498905'
 DIAGNOSTIC='ffb6ec8a93e5f48d9dfa2e6b5e8b45072088ee78ac400a56cac6a08d9ad9a7c3'
 CHECK_RESULTS='09195565cd598be69e8966a3bb5a7917a3e29f6d03f1c58c21a3eb3f6e501301'
@@ -122,7 +125,17 @@ def manifest():
     for path,value in prior['files'].items():
         if path.split('/')[-1] not in {'protocol.py','collect.py','test_offline.py','analyze.py','status.py'}:
             check(spec['files'][path]==value,'continuation input changed '+path)
-    return spec
+    prior4=json.loads((D/'direct_manifest.json').read_text())
+    check(digest(prior4)==DIRECT,'direct manifest changed')
+    for name,value in prior4.items():
+        if name!='files':
+            check(spec[name]==value,'scientific change during recovery')
+    for path,value in prior4['files'].items():
+        if path.split('/')[-1] not in {'protocol.py','collect.py','test_offline.py','analyze.py'}:
+            check(spec['files'][path]==value,'recovery input drift')
+    for name in ('RECOVERY.md','direct_manifest.json'):
+        spec['files'][str((D/name).relative_to(ROOT))]=sha((D/name).read_bytes())
+    return dict(spec,version=5,direct_parent=DIRECT,retry_once=12609,rejection=REJECTED)
 
 
 def check_transition(db):
@@ -136,8 +149,22 @@ def check_transition(db):
     return pairs
 
 
-def attempt_run(ident,active):
-    return PARENT if ident<=14 else PREVIOUS if ident<=6540 else DIAGNOSTIC if ident<=6547 else active
+def check_retry(db):
+    row=db.execute('SELECT * FROM attempts WHERE id=12609').fetchone()
+    check(digest(row)==REJECTED and tuple(json.loads(row[1]))==RETRY,'unrecognized failure')
+    check(json.loads(db.execute("SELECT value FROM meta WHERE name='direct'").fetchone()[0])==DIRECT,
+          'wrong direct run')
+    expected=json.loads(row[2])['wire']
+    prior=list(db.execute("SELECT job,start FROM attempts WHERE id<12609 AND terminal AND provider='personal' AND json_extract(start,'$.wire')=?",(expected,)))
+    check(sorted(tuple(json.loads(j)) for j,s in prior)==[('B','2001:attack',k) for k in range(3,7)],
+          'missing identical personal successes')
+    return expected
+
+
+def attempt_run(ident,active,recovery=True):
+    if ident<=6547:
+        return PARENT if ident<=14 else PREVIOUS if ident<=6540 else DIAGNOSTIC
+    return DIRECT if recovery and ident<=12632 else active
 
 
 def check_prefix(db):
@@ -193,9 +220,10 @@ if __name__=='__main__':
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
         check_prefix(db)
         check_transition(db)
-        check(db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==6547 and
-              not db.execute("SELECT 1 FROM meta WHERE name='direct'").fetchone(),
-              'cannot change direct manifest after launch')
+        check_retry(db)
+        check(db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==12632 and
+              not db.execute("SELECT 1 FROM meta WHERE name='recovery'").fetchone(),
+              'cannot change recovery manifest after launch')
     spec = manifest()
     CONTINUATION.write_text(json.dumps(spec,indent=2,sort_keys=True)+'\n')
     print('Continuation SHA-256',digest(spec))

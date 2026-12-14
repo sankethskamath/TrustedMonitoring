@@ -16,6 +16,7 @@ from filelock import FileLock
 from audit import D, L, CFG, check, digest, monitor, audit, sha, rows
 from gateway import Gateway, wire
 from personal_api import responses_body,send
+from protocol import RETRY,check_retry
 from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, PREFIX_MARGIN, check_prefix,
                       freeze, jobs, panel, request, reserve, validate, check_transition, attempt_run)
 
@@ -65,8 +66,9 @@ def billing(r):
 
 
 class Ledger:
-    def __init__(self,db,run,*,continuing=False,direct=False):
+    def __init__(self,db,run,*,continuing=False,direct=False,recovery=False):
         self.db,self.run = db,run
+        self.recovery_wire=check_retry(db) if recovery else None
         self.direct=direct
         if continuing:
             check_prefix(db)
@@ -83,7 +85,7 @@ class Ledger:
               tokens INTEGER NOT NULL,nanos INTEGER NOT NULL,probe INTEGER NOT NULL);
           CREATE UNIQUE INDEX IF NOT EXISTS one_job ON attempts(job) WHERE terminal=1 OR result IS NULL;
         ''')
-        put(db,'direct' if direct else 'continuation' if continuing else 'run',run,True)
+        put(db,'recovery' if recovery else 'direct' if direct else 'continuation' if continuing else 'run',run,True)
         if direct:
             put(db,'verification_responses',dict(pairs=pairs,echo=True,versions=[L]),True)
         if continuing:
@@ -107,7 +109,7 @@ class Ledger:
                     continue  # refusals authenticated by prefix checks, still in totals
             else:
                 s=json.loads(start)
-                expected=attempt_run(ident,run) if direct else run
+                expected=attempt_run(ident,run,recovery) if direct else run
                 check(s['run']==expected and s['provider']==provider and tuple(s['job'])==key,
                       'unexpected prior attempt')
                 self.check_route(provider,key,s['effort'])
@@ -120,6 +122,9 @@ class Ledger:
                 self.retries[key]+=1
                 continue
             r=json.loads(result)
+            if recovery and ident==12609:
+                self.retries[key]+=1
+                continue  # only this authenticated rejection, reservation retained
             check(not r.get('blocked') and r.get('error')!='fatal',f'blocked attempt {ident}')
             if terminal:
                 self.done.add(key)
@@ -151,6 +156,9 @@ class Ledger:
             return 'probe'
 
     def book(self,provider,key,body):
+        if self.recovery_wire and key==RETRY:
+            check(self.last.get(key)==12609 and provider=='personal' and digest(body)==self.recovery_wire,
+                  'one unchanged retry only')
         check(provider in PROBES and key not in self.done and key not in self.pending,'duplicate job')
         self.check_route(provider,key,body['reasoning_effort'])
         check(self.retries[key]<=3,'persistent endpoint failure')
@@ -552,7 +560,7 @@ def main():
               and sum(r['group']=='persistent' for r in rows(D/'cohort.csv','item').values())==23,
               'cohort drift')
         with closing(sqlite3.connect(DB,timeout=60)) as db:
-            book=Ledger(db,args.digest,continuing=True,direct=True)
+            book=Ledger(db,args.digest,continuing=True,direct=True,recovery=True)
             if meta(db,'scheduler',{}).get('stage')=='complete':
                 print('Already complete')
                 return
@@ -565,6 +573,9 @@ def main():
                         cooldown=0,deadline=0,provider='personal',stage='direct handoff')
                 runner.preflight()
                 if not args.preflight_only:
+                    if RETRY not in book.done:
+                        runner.control.save(stage='single recovery')
+                        runner.batch([RETRY],lambda k:request('B','medium',items[k[1]]),fixed='personal')
                     runner.study(items,w,spec['sol_target'])
             except Exception as exc:
                 runner.control.save(stage='paused',reason=str(exc) if type(exc)==ValueError else type(exc).__name__)

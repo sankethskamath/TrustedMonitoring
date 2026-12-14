@@ -11,6 +11,7 @@ import numpy as np
 from audit import D, L, S, CFG, audit, check, monitor, digest, rows, save
 from protocol import ARMS, panel, request, jobs, validate, freeze, check_prefix, check_transition, attempt_run
 from personal_api import responses_body
+from protocol import check_retry,RETRY
 from gateway import wire
 from stats import (exact_queues, bootstrap, boot_draws, ci, draws, evaluate, aggregate, metric, BANDS)
 
@@ -22,8 +23,9 @@ def read(db,spec,items):
         check_prefix(db)
     if 'direct' in meta:
         check_transition(db)
+        retry_wire=check_retry(db)
     current=digest(spec)
-    check(meta.get('direct',meta['run'])==current and 'freeze' in meta
+    check(meta.get('recovery',meta['run'])==current and 'freeze' in meta
           and meta['scheduler']['stage']=='complete','incomplete, unfrozen or foreign')
     w = panel(meta['design'])
     expected = set(jobs(w,{a:r['k'] for a,r in meta['freeze'].items()}))
@@ -36,6 +38,8 @@ def read(db,spec,items):
         r = json.loads(result) if result else {}
         expected_digest=attempt_run(ident,current) if continuing else current
         api=s.get('api','chat')
+        if continuing and key==RETRY and ident!=12609:
+            check(s['retry_of']==12609 and s['wire']==retry_wire and terminal,'changed retry')
         check(s['run']==expected_digest and tuple(s['job'])==key and s['provider']==route
               and (a=='probe' or (api=='chat' and (route=='lab' or (a=='B' and route=='personal')))
                    or (api=='responses' and route=='personal' and a in ('A','C') and ident>6547)),

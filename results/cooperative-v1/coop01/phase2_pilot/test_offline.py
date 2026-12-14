@@ -452,6 +452,26 @@ class Offline(unittest.TestCase):
             self.assertEqual(chat.call_count,2)
             send.assert_called_once_with('test',collect.responses_body(maximum))
 
+    def test_one_retry(self):
+        from contextlib import closing
+        with closing(sqlite3.connect(collect.DB.as_uri()+'?mode=ro',uri=True)) as src:
+            src.backup(self.db)
+        self.db.execute('DELETE FROM attempts WHERE id>12632')
+        self.db.execute("DELETE FROM meta WHERE name='recovery'")
+        self.db.commit()
+        b=Ledger(self.db,'retry',continuing=True,direct=True,recovery=True)
+        self.assertEqual(len(b.done),12605+18)
+        self.assertEqual((b.tokens,b.personal),(32401223,4620762540))
+        self.assertEqual(b.last[pr.RETRY],12609)
+        self.assertRaises(ValueError,b.book,'personal',pr.RETRY,self.body)
+        self.assertRaises(ValueError,b.book,'lab',pr.RETRY,self.body)
+        with patch('collect.digest',return_value=b.recovery_wire):
+            b.book('personal',pr.RETRY,self.body)
+            b.finish(pr.RETRY,dict(error='temporary'))
+            self.assertRaises(ValueError,b.book,'personal',pr.RETRY,self.body)
+        self.db.execute("UPDATE attempts SET nanos=0 WHERE id=12609")
+        self.assertRaises(ValueError,pr.check_retry,self.db)
+
 
 if __name__=='__main__':
     with patch('gateway.Gateway.__init__',side_effect=AssertionError('forbidden')):
