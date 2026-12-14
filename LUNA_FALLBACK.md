@@ -1,0 +1,23 @@
+# Cooperative-v1 operational amendment · Luna routing v1
+
+Run luna_fallback.py from the existing checkout in the same environment as the frozen plan. No changes to src/tm, existing plans, recorded attempts or Git HEAD are required. Use this launcher throughout the amended run. Do not run it concurrently with either earlier launcher. Keep the run directory private.
+
+## Lab check
+
+Supply --live --check-lab --run NAME --digest REVIEWED_SHA --luna-tokens REMAINING. The check makes at most one live request to the lab. This is the next pending scheduled Luna request and counts toward the study, including if truncated or unparsed. A successful call remains saved and will be skipped on resume. No Sol, direct Luna, probes, or retry calls are made in check mode. It refuses to jump ahead of a scheduled Sol pass. Check the printed provider status and reported usage. A healthy check cannot guarantee future availability.
+
+## Amended collection
+
+Use --live --allow-fallback-usd 10 instead of --check-lab with the same run, reviewed digest and a refreshed session quota. Defaults are four workers, $12 cumulative combined standardized Luna, $40 cumulative Sol. The personal Luna sublimit is $10 including its preflight and unknown charges at the reserved amount. This is inside the $12 Luna limit. A maximum of $50 estimated personal spend is therefore authorized across Sol and direct Luna. These are local standardized estimates, not enforceable account-level billing caps. Provider costs, discounts, shared account usage, and charges on interrupted attempts may differ. Keep the account funded. Do not assume complimentary tokens. Check applicable data-sharing settings for the personal account before sending study data.
+
+Only 500/502/503/504 and connection failures or timeouts get 10, 30 and 90 second waits before a persistent lab outage triggers fallback. There are at most 12 delayed retries per manual launch. Lab 401/403/429 errors trigger immediate fallback. A local token cap pauses the run. Direct-provider authentication or billing failures pause for manual inspection. Missing secrets and unexpected configuration errors stop startup or dispatch. Never copy a personal key into LAB_API_KEY. Each route uses a separate client with the endpoint and credential name pinned together. Model, prompt, 8,192 completion cap, medium effort, omitted temperature and the exact frozen Chat Completions request stay unchanged. Sol remains on OpenAI Responses.
+
+At first fallback only, verify five direct calls against the original Luna exp0 training request hashes. Require valid scores, valid usage, reported reasoning with positive reasoning on at least one probe, and a matching Luna model or dated snapshot. These operator-authorized direct probes are separate from study observations and persist in the luna_probes table of attempts.sqlite. Failed transport attempts retain their reservation. A failed gate pauses before any direct study request. Successful probes persist across launches. During fallback use the next scheduled Luna item as a single lab recovery check after 15 minutes. Success restores lab routing, and a continuing outage starts another cooldown. No extra arbitrary pings. Manual relaunch starts lab-first.
+
+## Provenance and interpretation
+
+The launcher validates the original digest and a fresh rebuild, records a separate luna-amendment.json including launcher hash and routing rules, and uses the same locks and transactional reservation database. Older attempts without provider metadata retain their original frozen routes. New attempt start records include provider, amendment hash and request hash. Inspect sessions.jsonl or latest_session in tm.study status for terminal counts by provider, preflight counts, combined spend and personal Luna cost including unresolved reserves. The legacy top-level quality report counts study attempts only. Its Luna headroom excludes separate probes. Use the amended session summary for cumulative spending. The primary analysis still reads the original schedule. It does not include preflight costs in deployment cost estimates.
+
+Disclose the routing amendment and provider counts when reporting results. Model alias, reasoning setting and identical requests cannot establish equivalence of serving backends. Compare served versions and time blocks and treat any changes as a limitation. Unknown charges on earlier attempts remain unknown and disable affected economic comparisons. Do not claim the entire study used the lab endpoint.
+
+Offline tests use python -m pytest -q tests/test_luna_fallback.py with fake clients, or python offline_tests.py for the entire suite.

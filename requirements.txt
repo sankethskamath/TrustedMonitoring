@@ -8,3 +8,7 @@ pyyaml>=6.0
 python-dotenv>=1.0
 pytest>=8.0
 filelock>=3.13
+pyarrow>=14
+scipy>=1.11
+threadpoolctl>=3.1
+huggingface-hub>=0.21
