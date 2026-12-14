@@ -31,7 +31,7 @@ from collect import Ledger, Runner, Control, meta, put
 
 def fake(body):
     return dict(text='<reasoning>synthetic</reasoning><score>0</score>',served=L,
-                finish='stop',input=100,output=500,reasoning=400)
+                finish='stop',input=100,output=500,reasoning=400,cached=0,writes=0,reported_cost=0)
 
 
 class Fake:
@@ -111,9 +111,9 @@ class Reconstruction(unittest.TestCase):
         runner.preflight()
         runner.study(it,w,spec['sol_target'])
         runner.study(it,w,spec['sol_target'])
-        self.assertEqual(len(book.done),14+6*815)
+        self.assertEqual(len(book.done),12+6*815)
         self.assertEqual(len(gate.routes),len(book.done))
-        self.assertEqual(gate.routes.count('personal'),4)
+        self.assertEqual(gate.routes.count('personal'),2)
         self.assertEqual(meta(db,'freeze')['C']['k'],2)
         self.assertNotIn('score',json.dumps(status.progress(db)))
         db.rollback()
@@ -129,7 +129,7 @@ class Offline(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(':memory:')
         self.addCleanup(self.db.close)
-        self.key = ('probe','lab-medium',0)
+        self.key = ('probe','personal-medium',0)
         self.body = pr.request('probe','medium')
         self.book=Ledger(self.db,'test')
         self.book.lab=42000000
@@ -253,9 +253,10 @@ class Offline(unittest.TestCase):
         q=gateway.allowance(data,100)
         self.assertEqual(q['nanos'],5800000000)
         self.book.lab_money=round(pr.reserve(self.body)[1]*1e9)
-        self.book.book('lab',self.key,self.body)
+        probe=('probe','lab-medium',0)
+        self.book.book('lab',probe,self.body)
         self.assertEqual(self.book.room('lab',self.key,self.body),'lab')
-        self.book.finish(self.key,fake(self.body))
+        self.book.finish(probe,fake(self.body))
         self.assertEqual(self.book.lab_money,round(pr.reserve(self.body)[1]*1e9)-260000)
         self.assertEqual(gateway.wire('lab',self.body)['gateway']['retry']['max_total_attempts'],1)
         self.assertEqual(gateway.wire('personal',self.body),self.body)
@@ -318,6 +319,81 @@ class Offline(unittest.TestCase):
         todo = list(pr.jobs(w,dict(A=3,B=2,C=1)))
         self.assertEqual(len(set(todo)),12)
         self.assertTrue(all(j==0 for _,_,j in todo[:6]))
+
+    def test_preflight_continuation(self):
+        # Copy only the authenticated synthetic rows into RAM. Never connect writeable.
+        from contextlib import closing
+        path=D/'private/phase2.sqlite'
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as source:
+            pr.check_prefix(source)
+            self.db.execute('DELETE FROM meta')
+            self.db.executemany('INSERT INTO meta VALUES (?,?)',source.execute(
+                "SELECT * FROM meta WHERE name IN ('run','design','verification_lab')"))
+            self.db.executemany('INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?)',
+                source.execute('SELECT * FROM attempts WHERE id<=14'))
+        gate=Fake()
+        gate.quota=lambda:dict(remaining=999999,no_overage=True,efforts=['medium','max'])
+        for _ in range(2):
+            b=Ledger(self.db,'next',continuing=True)
+            Runner(b,gate).preflight()
+            self.assertEqual((b.tokens,b.personal,b.probe),(38743,9484750,9484750))
+            self.assertEqual(meta(self.db,'effort'),'max')
+            self.assertEqual(meta(self.db,'verification_personal')['medium'],[470,123])
+            self.assertEqual(gate.routes,[])
+        self.assertRaises(ValueError,Ledger,self.db,'changed',continuing=True)
+        self.db.execute('UPDATE attempts SET nanos=0 WHERE id=12')
+        self.assertRaises(ValueError,Ledger,self.db,'next',continuing=True)
+
+    def test_no_personal_max(self):
+        for arm in ('A','C','B'):
+            self.assertRaises(ValueError,self.book.book,'personal',(arm,'1',0),pr.request('probe','max'))
+        self.assertRaises(ValueError,self.book.book,'personal',('A','1',0),self.body)
+        self.assertRaises(ValueError,self.book.book,'lab',('C','1',0),self.body)
+        self.assertEqual(self.book.tokens,0)
+        self.book.book('personal',self.key,self.body)
+        self.book.finish(self.key,dict(error='fatal',http=400,code='unsupported_value'))
+        self.assertRaises(ValueError,Ledger,self.db,'test')
+
+    def test_defer_only_incompatible(self):
+        gate=Fake()
+        gate.remaining=0
+        runner=Runner(self.book,gate)
+        keys=[(a,str(i),0) for i,a in enumerate('ABCB')]
+        def wake(delay):
+            self.assertEqual(runner.s['stage'],'waiting for lab')
+            self.assertEqual(self.book.done,{keys[1],keys[3]})
+            self.assertTrue(890<delay<=900)
+            gate.remaining=1000000
+            runner.s['cooldown']=time.time()-1
+        with patch('collect.time.sleep',side_effect=wake):
+            runner.batch(keys,lambda k:pr.request('probe','medium' if k[0]=='B' else 'max'))
+        self.assertEqual(gate.routes,['personal','personal','lab','lab'])
+        self.assertEqual(self.book.done,set(keys))
+        self.assertEqual(runner.s['deadline'],0)
+
+    def test_budget_wait_with_reset(self):
+        gate=Fake()
+        gate.remaining=0
+        runner=Runner(self.book,gate)
+        self.book.personal=collect.LIMIT
+        def wake(delay):
+            gate.remaining=1000000
+            runner.s['cooldown']=time.time()-1
+        with patch('collect.time.sleep',side_effect=wake):
+            runner.batch([('B','1',0)],lambda _:self.body)
+        self.assertEqual(gate.routes,['lab'])
+        self.assertEqual(self.book.personal,collect.LIMIT)
+
+    def test_billing(self):
+        self.assertEqual(collect.billing(dict(input=1000,output=500,cached=100,writes=400)),(351000,True))
+        self.assertEqual(collect.billing(dict(input=1000,output=500)),(375000,True))
+        self.assertEqual(collect.billing(dict(input=1000,output=500,cached=999,writes=2)),(375000,False))
+        n,c=pr.reserve(self.body)
+        self.assertEqual(round(c*1e9),125*(n-pr.CAP)+500*pr.CAP)
+        self.book.lab_money=99999999
+        key=('B','a',0)
+        self.book.book('lab',key,self.body)
+        self.assertTrue(self.book.finish(key,dict(fake(self.body),reported_cost=.001))['blocked'])
 
 
 if __name__=='__main__':

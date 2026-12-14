@@ -5,6 +5,7 @@ from email.utils import parsedate_to_datetime
 import http.client
 import json
 import math
+import random
 import re
 import ssl
 import time
@@ -95,7 +96,9 @@ def failure(route,status,payload,retry):
     allowed = QUOTA | {'invalid_api_key','insufficient_quota','unsupported_value','model_not_found',
                         'rate_limit_exceeded','rate_limit_error','invalid_request_error'}
     return dict(error=kind,http=status,code=code if code in allowed else 'other',
-                reset=timestamp(error.get('resets_at')),retry_after=retry)
+                reset=timestamp(error.get('resets_at')),retry_after=retry,
+                param=error.get('param') if error.get('param') in
+                      ('model','reasoning_effort','max_completion_tokens','messages') else None)
 
 
 def wire(route,body):
@@ -118,12 +121,18 @@ class Gateway:
             c.request('GET',path,headers=headers)
             res=c.getresponse()
             if res.status!=200:
-                raise ValueError('catalog unavailable')
+                raw=res.read()
+                try:
+                    payload=json.loads(raw)
+                except ValueError:
+                    payload={}
+                return failure('lab',res.status,payload,retry_seconds(res.getheader('Retry-After')))
             return json.loads(res.read())
 
     def exchange(self,route,body=None):
         account = body is None
         check(not account or route=='lab','wrong account route')
+        check(route!='personal' or body.get('reasoning_effort')=='medium','personal medium only')
         key = self.keys[route]
         try:
             with closing(http.client.HTTPSConnection(HOSTS[route],timeout=180)) as conn:
@@ -143,7 +152,10 @@ class Gateway:
                     return failure(route,resp.status,payload,retry_seconds(resp.getheader('Retry-After')))
                 if account:
                     data=payload['data']
-                    models=self.catalog('/v1/models')['data']
+                    catalog=self.catalog('/v1/models')
+                    if catalog.get('error'):
+                        return catalog
+                    models=catalog['data']
                     model=next(m for m in models if m['id']==L)
                     check({'medium','max'}<=set(model['supported_reasoning_efforts'])
                           and model['maximum_output_tokens']>=8192
@@ -151,13 +163,27 @@ class Gateway:
                           and float(model['output_cost_per_million_tokens_usd'])==0.5,
                           'lab model metadata drift')
                     tier=(data.get('plan') or {}).get('tier')
-                    discount=next((m.get(tier) for m in self.catalog('/api/plan-discounts')['models']
+                    discounts=self.catalog('/api/plan-discounts')
+                    if discounts.get('error'):
+                        return discounts
+                    discount=next((m.get(tier) for m in discounts['models']
                                    if m.get('slug')==L),None)
                     return dict(allowance(data,discount),efforts=model['supported_reasoning_efforts'],
                                 reports_reasoning=model.get('reports_reasoning_tokens'))
                 usage = payload.get('usage') or {}
                 choice = payload['choices'][0]
+                def label(value):
+                    if (isinstance(value,str) and re.fullmatch(r'[a-zA-Z0-9_./:-]{1,160}',value)
+                            and not any(secret in value for secret in self.keys.values())):
+                        return value
+                warning=resp.getheader('x-gateway-warning','').lower()
                 return dict(served=payload.get('model'),version=payload.get('model_version'),
+                    upstream=label(resp.getheader('x-gateway-provider') or payload.get('provider')),
+                    canonical=label(resp.getheader('x-gateway-canonical-model')),
+                    alias_revision=label(resp.getheader('x-gateway-alias-revision')),
+                    request_id=label(resp.getheader('x-request-id')),
+                    routing_warning=any(w in warning for w in ('reasoning','effort','max_completion')),
+                    byok=usage.get('is_byok'),
                     fingerprint=payload.get('system_fingerprint'),tier=payload.get('service_tier'),
                     finish=choice.get('finish_reason'),text=choice['message'].get('content') or '',
                     input=usage.get('prompt_tokens'),output=usage.get('completion_tokens'),
@@ -165,6 +191,7 @@ class Gateway:
                     reasoning=(usage.get('completion_tokens_details') or {}).get(
                         'reasoning_tokens',usage.get('reasoning_tokens')),
                     cached=(usage.get('prompt_tokens_details') or {}).get('cached_tokens'),
+                    writes=(usage.get('prompt_tokens_details') or {}).get('cache_write_tokens'),
                     effort_echo=payload.get('reasoning_effort') or
                         (payload.get('reasoning') or {}).get('effort'),
                     effective_effort=resp.getheader('x-effective-reasoning-effort'))
@@ -180,4 +207,4 @@ class Gateway:
             info = self.exchange('lab')
             if info.get('error')!='temporary' or not delay:
                 return info
-            time.sleep(max(delay,info.get('retry_after',0)))
+            time.sleep(max(delay+random.uniform(0,1),info.get('retry_after',0)))

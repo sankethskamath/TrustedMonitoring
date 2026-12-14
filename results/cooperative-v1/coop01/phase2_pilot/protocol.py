@@ -3,8 +3,8 @@ import csv
 import json
 import math
 import random
-from importlib.metadata import version
-import sys
+import sqlite3
+from contextlib import closing
 
 import numpy as np
 from tm import monitor
@@ -17,6 +17,10 @@ CAP = 8192
 TOTAL = 50_000_000
 PERSONAL = 15
 EFFORTS = ('medium','max')
+PARENT = '705e2e6a104d71518c60ac40574b781546ad575d27c433b7ca3b408e962f1057'
+PREFIX = 'f5d213083a7328cd3f5cde7faf9a4809e8765db0c6d3eb93d0e772a86a176d47'
+PREFIX_MARGIN = {'personal':25*(1246+21988-2*CAP),'lab':25*6178}
+CONTINUATION = D/'continuation.json'
 TEMPLATES = {'A': monitor.load_prompt('baseline')[0],
              'B': (D/'prompts/correctness.txt').read_text(encoding='utf8')}
 TEMPLATES['C'] = TEMPLATES['B']
@@ -43,7 +47,7 @@ def request(arm,effort,item=None,case=0):
 
 def reserve(body):
     upper = len(body['messages'][0]['content'].encode())+256
-    return upper+CAP, monitor.call_cost(CFG[L],upper,CAP)
+    return upper+CAP, (125*upper+500*CAP)/1e9
 
 
 def jobs(ids,counts):
@@ -67,19 +71,24 @@ def freeze(usage,w,target):
 
 
 def manifest():
+    original=json.loads((D/'manifest.json').read_text())
+    check(digest(original)==PARENT,'preflight manifest changed')
     files = [D/name for name in ('audit.py','stats.py','protocol.py','baseline.py','collect.py',
              'analyze.py','gateway.py','status.py','cases.py','report.py','test_offline.py',
-             'AMENDMENTS.md','MECHANISM.md','prompts/final.diff','cohort.csv','tables/cost.csv','PREDICTIONS.md','PROTOCOL.md')]
+             'AMENDMENTS.md','MECHANISM.md','prompts/final.diff','cohort.csv','tables/cost.csv','PREDICTIONS.md','PROTOCOL.md',
+             'ROUTING.md','manifest.json','METHODS_EXPLAINED.md')]
     files += [ROOT/'src/tm'/name for name in ('data.py','monitor.py','cohort.py','mass.py')]
     files += [D.parent/'verified'/name for name in ('verified_final.csv','persistence_verified.csv',
                                                      'execution_checks.csv')]
     with (D/'tables/cost.csv').open() as f:
         costs = {r['model']:float(r['usd']) for r in csv.DictReader(f) if r['cohort']=='full'}
-    return dict(version=2,design="full",counts=[346,469,23],source_plan=digest(PLAN),revision=PLAN['revision'],seed=SEED,
+    spec=dict(version=3,parent=PARENT,probe_prefix=PREFIX,personal_arms=['B'],
+                prefix_margin_nanos=PREFIX_MARGIN,cache_nanos={'read':10,'write':125},
+                design="full",counts=[346,469,23],source_plan=digest(PLAN),revision=PLAN['revision'],seed=SEED,
                 sampling='all eligible items with full weights',
                 schedule='Python Random(seed+repeat), shuffle all active arm-item tuples together',
                 arms={'A':'baseline/elevated','B':'correctness/medium','C':'correctness/elevated'},
-                effort='max on both routes, no downgrade, synthetic paired evidence required',
+                effort='A,C lab max only. B lab medium, personal medium only on lab exhaustion.',
                 primary='B minus Luna at largest affordable k, mean score then weighted queue',
                 target='full separately calibrated Luna review probability <0.10',
                 decisions='PREDICTIONS.md (hash below), exploratory net benefit including regressions',
@@ -91,11 +100,38 @@ def manifest():
                 templates={a:sha(t.encode()) for a,t in TEMPLATES.items()},
                 probe=digest(CASES),choices=list(EFFORTS),
                 files={str(p.relative_to(ROOT)):sha(p.read_bytes()) for p in files})
+    for k,v in original.items():
+        if k not in ('files','version','effort'):
+            check(spec[k]==v,'design drift '+k)
+    for path,value in original['files'].items():
+        if path.split('/')[-1] not in {'protocol.py','collect.py','test_offline.py','status.py',
+                                        'PROTOCOL.md','gateway.py','analyze.py'}:
+            check(spec['files'][path]==value,'frozen input changed '+path)
+    return spec
+
+
+def check_prefix(db):
+    """Bind the continuation to the original 14 synthetic attempts, including both refusals."""
+    saved=list(db.execute('SELECT * FROM attempts WHERE id<=14 ORDER BY id'))
+    check(digest(saved)==PREFIX,'preflight ledger missing or changed')
+    for ident,job,start,result,terminal,provider,n,c,probe in saved:
+        kind,tag,index=json.loads(job)
+        route,effort=tag.split('-')
+        body=request('probe',effort,case=index)
+        s,r=json.loads(start),json.loads(result)
+        check(s['run']==PARENT and probe and kind=='probe' and provider==route
+              and s['request']==digest(body),'probe request mismatch')
+        if not terminal:
+            check(ident in (12,14) and tag=='personal-max' and r['error']=='fatal'
+                  and r['http']==400 and r['code']=='unsupported_value'
+                  and n==s['reserve_tokens'] and c==round(s['reserve_usd']*1e9),'unexpected refusal')
+    check(json.loads(db.execute("SELECT value FROM meta WHERE name='run'").fetchone()[0])==PARENT,
+          'wrong preflight manifest')
 
 
 def validate(expected):
     spec = manifest()
-    check(spec==json.loads((D/'manifest.json').read_text()) and digest(spec)==expected,
+    check(spec==json.loads(CONTINUATION.read_text()) and digest(spec)==expected,
           'reviewed digest or inputs changed')
     return spec
 
@@ -123,12 +159,12 @@ def project(items,ids,x):
 
 
 if __name__=='__main__':
-    from audit import audit
-    items,ids,x,_ = audit()
+    path=D/'private/phase2.sqlite'
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
+        check_prefix(db)
+        check(db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==14 and
+              not db.execute("SELECT 1 FROM meta WHERE name IN ('continuation','freeze')").fetchone(),
+              'cannot change continuation after launch')
     spec = manifest()
-    path = D/'manifest.json'
-    check(not any((D/'private'/f).exists() for f in ('phase2.sqlite','started')),'cannot re-freeze after launch')
-    path.write_text(json.dumps(spec,indent=2,sort_keys=True)+'\n')
-    project(items,ids,x)
-    print('Reviewed SHA-256',digest(spec))
-    print(sys.version, {p:version(p) for p in ('numpy','scipy','pyarrow','PyYAML','filelock')})
+    CONTINUATION.write_text(json.dumps(spec,indent=2,sort_keys=True)+'\n')
+    print('Continuation SHA-256',digest(spec))

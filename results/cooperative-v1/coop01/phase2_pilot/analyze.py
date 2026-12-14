@@ -9,22 +9,29 @@ import report
 
 import numpy as np
 from audit import D, L, S, CFG, audit, check, monitor, digest, rows, save
-from protocol import ARMS, panel, request, jobs, validate, freeze
+from protocol import ARMS, panel, request, jobs, validate, freeze, check_prefix
 from stats import (exact_queues, bootstrap, boot_draws, ci, draws, evaluate, aggregate, metric, BANDS)
 
 
 def read(db,spec,items):
     meta = {k:json.loads(v) for k,v in db.execute('SELECT * FROM meta')}
-    check(meta['run']==digest(spec) and 'freeze' in meta,'unfrozen or foreign')
+    continuing='continuation' in meta
+    if continuing:
+        check_prefix(db)
+    check(meta.get('continuation',meta['run'])==digest(spec) and 'freeze' in meta
+          and meta['scheduler']['stage']=='complete','incomplete, unfrozen or foreign')
     w = panel(meta['design'])
     expected = set(jobs(w,{a:r['k'] for a,r in meta['freeze'].items()}))
     records,charges = {},Counter()
     counts = Counter()
-    for job,start,result,terminal in db.execute('SELECT job,start,result,terminal FROM attempts'):
+    for ident,job,start,result,terminal,route in db.execute(
+            'SELECT id,job,start,result,terminal,provider FROM attempts'):
         a,i,j = key = tuple(json.loads(job))
         s = json.loads(start)
         r = json.loads(result) if result else {}
-        check(s['run']==meta['run'] and tuple(s['job'])==key,'foreign attempt')
+        expected_digest=meta['run'] if continuing and ident<=14 else digest(spec)
+        check(s['run']==expected_digest and tuple(s['job'])==key and s['provider']==route
+              and (a=='probe' or route=='lab' or (a=='B' and route=='personal')),'foreign attempt')
         counts[a,'attempts'] += 1
         counts[a,'missing_usage'] += int('cost' not in r)
         counts[a,'input'] += r.get('input') or 0
@@ -38,7 +45,7 @@ def read(db,spec,items):
         if not terminal or a=='probe':
             continue
         body = request(a,'medium' if a=='B' else meta['effort'],items[i])
-        check(key not in records and key in expected and digest(body)==s['request']
+        check(key not in records and key in expected and digest(body)==s['request'] and r['provider']==route
               and not r['blocked'] and re.fullmatch(r'gpt-6-luna(?:-\d{4}-\d\d-\d\d)?',r['served']) and
               monitor.classify(r['text'],r['finish'])==(r['score'],r['status'])
               and monitor.call_cost(CFG[L],r['input'],r['output'])==r['cost'],'invalid result')

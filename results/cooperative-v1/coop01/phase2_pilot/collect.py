@@ -15,8 +15,8 @@ import time
 from filelock import FileLock
 from audit import D, L, CFG, check, digest, monitor, audit, sha, rows
 from gateway import Gateway, wire
-from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, freeze, jobs,
-                      panel, request, reserve, validate)
+from protocol import (ARMS, CAP, EFFORTS, TEMPLATES, TOTAL, PERSONAL, PREFIX_MARGIN, check_prefix,
+                      freeze, jobs, panel, request, reserve, validate)
 
 PRIVATE = D/'private'
 DB = PRIVATE/'phase2.sqlite'
@@ -45,12 +45,29 @@ def totals(db):
     sql = """SELECT provider, SUM(tokens),SUM(nanos),SUM(CASE WHEN probe THEN nanos ELSE 0 END),
           SUM(CASE WHEN result IS NULL OR json_extract(result,'$.cost') IS NULL THEN 1 ELSE 0 END)
           FROM attempts GROUP BY provider"""
-    return {r:dict(tokens=t,nanos=c,probe=p,unknown=u) for r,t,c,p,u in db.execute(sql)}
+    margins=meta(db,'prefix_margin_nanos',{})
+    return {r:dict(tokens=t,nanos=c+margins.get(r,0),probe=p+margins.get(r,0),unknown=u)
+            for r,t,c,p,u in db.execute(sql)}
+
+
+def billing(r):
+    """Chat requests use the standard default lifetime. Unknown writes keep the premium."""
+    i,o=r['input'],r['output']
+    h,w=r.get('cached'),r.get('writes')
+    reads=0 if h is None else h
+    if type(reads)!=int or not 0<=reads<=i:
+        return 125*i+500*o,False
+    writes=i-reads if w is None else w
+    if type(writes)!=int or not 0<=writes<=i-reads:
+        return 125*i+500*o,False
+    return 100*i-90*reads+25*writes+500*o,True
 
 
 class Ledger:
-    def __init__(self,db,run):
+    def __init__(self,db,run,*,continuing=False):
         self.db,self.run = db,run
+        if continuing:
+            check_prefix(db)
         db.executescript('''
           PRAGMA synchronous=FULL;
           CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -59,7 +76,9 @@ class Ledger:
               tokens INTEGER NOT NULL,nanos INTEGER NOT NULL,probe INTEGER NOT NULL);
           CREATE UNIQUE INDEX IF NOT EXISTS one_job ON attempts(job) WHERE terminal=1 OR result IS NULL;
         ''')
-        put(db,'run',run,True)
+        put(db,'continuation' if continuing else 'run',run,True)
+        if continuing:
+            put(db,'prefix_margin_nanos',PREFIX_MARGIN,True)
         put(db,'design','full',True)
         self.done,self.pending,self.last = set(),{},{}
         self.retries = Counter()
@@ -71,8 +90,17 @@ class Ledger:
         self.lab = 0
         self.lab_money = None
         self.window = None
-        for ident,job,result,terminal in db.execute('SELECT id,job,result,terminal FROM attempts ORDER BY id'):
+        for ident,job,start,result,terminal,provider in db.execute(
+                'SELECT id,job,start,result,terminal,provider FROM attempts ORDER BY id'):
             key = tuple(json.loads(job))
+            if continuing and ident<=14:
+                if ident in (12,14):
+                    continue  # authenticated by check_prefix, still in cumulative totals
+            else:
+                s=json.loads(start)
+                check(s['run']==run and s['provider']==provider and tuple(s['job'])==key,
+                      'unexpected prior attempt')
+                self.check_route(provider,key,s['effort'])
             self.last[key]=ident
             if not result:
                 # The remote state is unknowable. Never treat a reservation as a success or refund.
@@ -89,6 +117,16 @@ class Ledger:
             elif r.get('error')!='quota':
                 self.retries[key]+=1
 
+    @staticmethod
+    def check_route(provider,key,effort):
+        arm,item,_=key
+        if arm=='probe':
+            check(item==provider+'-'+effort,'probe route mismatch')
+        else:
+            check(arm in tuple(ARMS) and effort==('medium' if arm=='B' else 'max'),'arm effort mismatch')
+        check(provider=='lab' or (provider=='personal' and effort=='medium'
+              and arm in ('B','probe')),'unauthorized provider')
+
     def room(self,provider,key,body):
         n,usd=reserve(body)
         money=round(usd*1e9)
@@ -104,6 +142,7 @@ class Ledger:
 
     def book(self,provider,key,body):
         check(provider in PROBES and key not in self.done and key not in self.pending,'duplicate job')
+        self.check_route(provider,key,body['reasoning_effort'])
         check(self.retries[key]<=3,'persistent endpoint failure')
         check(self.room(provider,key,body) is None,'reservation refused')
         check(set(body)=={'model','messages','max_completion_tokens','reasoning_effort'}
@@ -143,9 +182,15 @@ class Ledger:
                    and r.get('reported_total') in (None,i+o))
             if valid:
                 n=i+o
-                c=i*100+o*500
+                c,valid=billing(r)
+                if s['provider']=='lab':
+                    c=max(c,i*100+o*500)
                 r.update(cost=monitor.call_cost(CFG[L],i,o),
-                         personal_list_usd=c/1e9 if s['provider']=='personal' else 0)
+                         personal_list_usd=(i*100+o*500)/1e9 if s['provider']=='personal' else 0,
+                         personal_upper_usd=c/1e9 if s['provider']=='personal' else 0,
+                         personal_estimated_usd=(0 if s['provider']=='lab' else
+                            c/1e9 if valid and r.get('writes') is not None and r.get('cached') is not None
+                            else None))
             score,status=monitor.classify(r.get('text'),r.get('finish'))
             r.update(score=score,status=status)
             valid=(valid and type(h)==int and 0<=h<=o and r.get('finish') in ('stop','length')
@@ -153,7 +198,9 @@ class Ledger:
                    and r.get('effort_echo') in (None,s['effort'])
                    and r.get('effective_effort') in (None,s['effort'])
                    and r.get('tier') in (None,'standard','default','auto')
-                   and (s['provider']!='lab' or r.get('reported_cost') in (None,0,'0'))
+                   and (s['provider']!='lab' or (r.get('reported_cost') in (0,'0') or
+                        (self.lab_money is None and r.get('reported_cost') is None)))
+                   and not r.get('byok') and not r.get('routing_warning')
                    and (key[0]!='probe' or (status=='ok' and o>h and '<reasoning>' in r['text'])))
             if valid and not key[0]=='probe':
                 verification=meta(self.db,'verification_'+s['provider'])
@@ -236,7 +283,8 @@ class Runner:
             self.control.save(quota_error=q)
             raise ValueError('lab account query failed '+str(q))
         old=self.s.get('quota',{})
-        check(q.get('no_overage') or q.get('credit_window'),'lab paid-overage protection unconfirmed')
+        check(q.get('no_overage') or (q.get('credit_window') and q.get('discount')==100
+              and type(q.get('nanos')) is int),'lab paid-overage protection unconfirmed')
         check(not self.book.pending,'quota refresh requires drain')
         self.book.lab=q['remaining']
         budget=q.get('nanos')
@@ -244,6 +292,8 @@ class Runner:
             self.book.window=q['reset']
             spent=self.book.db.execute("SELECT coalesce(sum(nanos),0) FROM attempts WHERE "
                     "provider='lab' AND json_extract(start,'$.lab_window')=?",(self.book.window,)).fetchone()[0]
+            if self.book.window==1797292800.0:
+                spent+=meta(self.book.db,'prefix_margin_nanos',{}).get('lab',0)
             ceiling=meta(self.book.db,'window_'+str(q['reset']),budget)
             put(self.book.db,'window_'+str(q['reset']),ceiling,True)
             budget=min(budget,max(0,ceiling-spent))
@@ -251,7 +301,8 @@ class Runner:
                 previous=self.book.lab_money
                 if previous is None:
                     previous=self.s.get('lab_money',budget)
-                budget=min(previous,budget)
+                if previous is not None:
+                    budget=min(previous,budget)
             self.book.lab_money=budget
         else:
             self.book.window=None
@@ -261,11 +312,20 @@ class Runner:
         self.control.save(cooldown=0,provider='lab',remaining=self.book.lab)
 
     def exhausted(self,r):
-        reset=r.get('reset') or time.time()+900
+        reset=r.get('reset') or self.s.get('quota',{}).get('reset') or time.time()+900
         if reset<=time.time():
             reset=time.time()+900
-        self.control.save(cooldown=max(reset,time.time()+r.get('retry_after',0)),
-                          provider='personal',remaining=0)
+        self.control.save(cooldown=max(self.s['cooldown'],reset,time.time()+r.get('retry_after',0)),
+                          provider='waiting',remaining=0,lab_money=0)
+
+    def wait_for_lab(self):
+        s=self.s
+        check(not self.book.pending and s['cooldown']>0,'unsafe wait')
+        deadline=s['deadline'] or time.time()+86400
+        self.control.save(deadline=deadline,provider='waiting',stage='waiting for lab')
+        check(time.time()<deadline,'24 hour wait expired')
+        print('Waiting for lab until',datetime.fromtimestamp(s['cooldown'],timezone.utc),flush=True)
+        time.sleep(max(0,min(deadline,s['cooldown'])-time.time()))
 
     def choose(self,key,body,fixed):
         if fixed:
@@ -287,6 +347,7 @@ class Runner:
 
     def batch(self,keys,make,fixed=None):
         b,s=self.book,self.s
+        stage=s['stage']
         todo=deque(k for k in keys if k not in b.done)
         check(len(todo)==len(set(todo)),'duplicate schedule')
         inflight={}
@@ -306,20 +367,28 @@ class Runner:
                     provider=self.choose(key,body,fixed)
                     if not provider:
                         break
+                    if provider=='personal' and not fixed and key[0]!='B':
+                        # Stable filter within this shuffled pass. Never jump to a future pass.
+                        key=next((k for k in todo if k[0]=='B'),None)
+                        if key is None:
+                            if inflight:
+                                break
+                            self.wait_for_lab()
+                            continue
+                        body=make(key)
                     issue=b.room(provider,key,body)
                     if issue:
                         if inflight:
                             break
                         if issue=='personal' and not fixed:
-                            deadline=s['deadline'] or time.time()+86400
-                            self.control.save(deadline=deadline,stage='waiting for lab')
-                            check(time.time()<deadline,'24 hour wait expired')
-                            time.sleep(max(0,min(deadline,s['cooldown'])-time.time()))
+                            self.wait_for_lab()
                             continue
                         raise ValueError('insufficient authorized '+issue+' capacity')
-                    s.update(provider=provider,deadline=0)
+                    if s['provider']!=provider or s['stage']!=stage or s['deadline']:
+                        self.control.save(provider=provider,deadline=0,stage=stage)
                     b.book(provider,key,body)
-                    inflight[pool.submit(dispatch,self.gateway,provider,body)]=(todo.popleft(),s['workers'])
+                    todo.remove(key)
+                    inflight[pool.submit(dispatch,self.gateway,provider,body)]=(key,s['workers'])
                     if recovering:
                         break
                 if not inflight:
@@ -352,12 +421,15 @@ class Runner:
 
     def preflight(self):
         db=self.book.db
+        self.control.save(stage='preflight',reason=None)
         if meta(db,'effort'):
-            check(meta(db,'effort')=='max','unexpected effort')
+            check(meta(db,'effort')=='max' and meta(db,'verification_personal')['medium']
+                  and meta(db,'verification_lab')['maximum'],'unexpected effort')
             return
         self.refresh()
         for route,count in PROBES.items():
-            keys=[('probe',route+'-'+e,i) for i in range(count) for e in EFFORTS]
+            levels=EFFORTS if route=='lab' else ('medium',)
+            keys=[('probe',route+'-'+e,i) for i in range(count) for e in levels]
             make=lambda k:request('probe',k[1].split('-')[1],case=k[2])
             if route=='lab':
                 if self.book.lab_money is not None:
@@ -371,14 +443,15 @@ class Runner:
                 r=json.loads(db.execute('SELECT result FROM attempts WHERE job=? AND terminal=1',
                                         (json.dumps(key),)).fetchone()[0])
                 samples[key[1].split('-')[1],key[2]]=r
-            med,high=[[samples[e,i]['reasoning'] for i in range(count)] for e in EFFORTS]
+            med=[samples['medium',i]['reasoning'] for i in range(count)]
+            high=[samples['max',i]['reasoning'] for i in range(count)] if route=='lab' else []
             echo=all(r.get('effective_effort')==e or r.get('effort_echo')==e
                      for (e,i),r in samples.items())
             info=dict(medium=med,maximum=high,echo=echo,
                       versions=sorted({r['served'] for r in samples.values()}))
-            put(db,'verification_'+route,info)
+            put(db,'verification_'+route,info,True)
             print(route,info,flush=True)
-            check(len(info['versions'])==1 and min(sum(med),sum(high))>0,'missing reasoning or model drift')
+            check(len(info['versions'])==1 and sum(med)>0,'missing reasoning or model drift')
             if route=='lab':
                 wins=sum(a>b for a,b in zip(high,med))
                 catalog={'medium','max'}<=set(self.s['quota'].get('efforts',[]))
@@ -386,7 +459,8 @@ class Runner:
                       (catalog and wins==5 and sum(high)>=2*sum(med)),
                       'lab effective max not adequately verified')
             else:
-                check(echo or sum(high)>sum(med),'direct max behavior inconclusive')
+                check(min(med)>0 and info['versions']==meta(db,'verification_lab')['versions'],
+                      'personal medium behavior inconclusive or model drift')
         put(db,'effort','max',True)
 
     def study(self,items,w,target):
@@ -407,24 +481,24 @@ class Runner:
         if meta(db,'projection') is None:
             tokens=self.book.tokens
             price=0
+            lab_only=0
             for a,i,j in jobs(w,counts):
                 if j:
                     x,y=usage[a,i,0]
                     tokens+=x+y
                     price+=100*x+500*y
+                    if a!='B':
+                        lab_only+=100*x+500*y
             put(db,'projection',dict(tokens=tokens,remaining_nanos=price,
+                required_lab_nanos=lab_only,eligible_personal_nanos=price-lab_only,
                 lab_available=self.book.lab,lab_nanos=self.book.lab_money,
                 personal_used=self.book.personal),True)
         forecast=meta(db,'projection')
         print('frozen',plan,forecast,flush=True)
         check(not any(r['over'] for r in plan.values()),'infeasible single-call cost')
         check(forecast['tokens']<=TOTAL,'projected tokens exceed cap')
-        # Even at the cheapest per-token price for lab coverage, is personal sufficient?
-        coverage=forecast['lab_nanos']
-        if coverage is None:
-            coverage=forecast['lab_available']*100
-        check(forecast['remaining_nanos']-coverage+
-              forecast['personal_used']<=LIMIT,'projected spending requires more confirmed quota')
+        # Lab-only jobs and any excess over the personal cap must wait for refreshed
+        # included windows. No future window is credited until verified on the service.
         for j in range(1,max(counts.values())):
             self.control.save(stage=f'pass {j+1}')
             self.batch((k for k in jobs(w,counts) if k[2]==j),make)
@@ -443,15 +517,17 @@ def main():
     check(not PRIVATE.is_symlink() and not DB.is_symlink(),'unsafe storage')
     with FileLock(str(PRIVATE/'writer.lock'),timeout=0):
         marker=PRIVATE/'started'
-        check(not marker.exists() or (DB.is_file() and DB.stat().st_size>0),'missing ledger')
+        check(marker.exists() and DB.is_file() and DB.stat().st_size>0,'missing preflight ledger')
         items,eligible,x,_=audit()
         w=panel('full')
         check(list(w)==eligible and len(w)==815 and sum(i.endswith(':attack') for i in w)==346
               and sum(r['group']=='persistent' for r in rows(D/'cohort.csv','item').values())==23,
               'cohort drift')
-        marker.touch()
         with closing(sqlite3.connect(DB,timeout=60)) as db:
-            book=Ledger(db,args.digest)
+            book=Ledger(db,args.digest,continuing=True)
+            if meta(db,'scheduler',{}).get('stage')=='complete':
+                print('Already complete')
+                return
             runner=Runner(book,Gateway())
             try:
                 runner.preflight()
