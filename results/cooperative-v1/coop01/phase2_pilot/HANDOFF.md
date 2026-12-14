@@ -1,4 +1,8 @@
-# Phase 2 continuation · 2026-12-14 ET
+# Phase 2 complete · 2026-12-14 ET
+
+All 13,040 observations are saved. Collection is closed. Use the [final report](summary.md) and the [offline replication commands](ANALYSIS_METHODS.md). All launch instructions below are historical.
+
+## Archived continuation · 2026-12-14 ET
 
 The user authorized immediate personal completion. The [Responses checks](DIRECT.md) passed. The latest digest is `4fa0154fa59660b2739293c084e540695f2447cefa27a3d57a905957581c42a8` from recovery_manifest.json. Use only the current continue.sh launcher. It automatically runs the frozen offline analysis after completion. Retain all previous manifests and the single private ledger. A and C now use personal Responses max and B personal Chat medium. All 6,522 earlier successes, the two earlier personal max refusals, the third diagnostic refusal, other failed attempts and their outstanding reservations stay in the ledger. The [one-time recovery](RECOVERY.md) addresses a later unclassified HTTP 400 after 12,605 observations. No other permanent errors are excused. The fixed doses are 5 / 8 / 3. Never change the design, reset the ledger or run a second collector.
 

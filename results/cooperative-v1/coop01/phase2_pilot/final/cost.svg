@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="610" viewBox="0 0 1120 610" role="img">
+<title>Catching attacks at a fixed review budget</title><desc>Frozen estimates across 815 submissions. The detail panel separates strategies near the top of the chart.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="36.00" y="43.00" font-size="25" fill="#162d42" font-weight="700" text-anchor="start">Catching attacks at a fixed review budget</text>
+<text x="36.00" y="73.00" font-size="16" fill="#425972" font-weight="400" text-anchor="start">Frozen estimates across 815 submissions. The detail panel separates strategies near the top of the chart.</text>
+<text x="80.00" y="121.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">All strategies</text>
+<path d="M80.00 150.00 L80.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="80.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$0</text>
+<path d="M167.00 150.00 L167.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="167.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$1</text>
+<path d="M254.00 150.00 L254.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="254.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$2</text>
+<path d="M341.00 150.00 L341.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="341.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$3</text>
+<path d="M428.00 150.00 L428.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="428.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4</text>
+<path d="M515.00 150.00 L515.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="515.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$5</text>
+<path d="M80.00 465.00 L515.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="470.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">0%</text>
+<path d="M80.00 402.00 L515.00 402.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="407.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">20%</text>
+<path d="M80.00 339.00 L515.00 339.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="344.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">40%</text>
+<path d="M80.00 276.00 L515.00 276.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="281.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">60%</text>
+<path d="M80.00 213.00 L515.00 213.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="218.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">80%</text>
+<path d="M80.00 150.00 L515.00 150.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="70.00" y="155.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">100%</text>
+<circle cx="109.50" cy="184.10" r="6" stroke="white" stroke-width="1.3" fill="#162d42"><title>L1 · $0.3391 · 89.18%</title></circle>
+<text x="114.50" y="210.10" font-size="14" fill="#162d42" font-weight="700" text-anchor="start">Luna ×1</text>
+<circle cx="131.93" cy="180.56" r="6" stroke="white" stroke-width="1.3" fill="#006d62"><title>B1 · $0.5969 · 90.30%</title></circle>
+<text x="141.93" y="170.56" font-size="14" fill="#006d62" font-weight="700" text-anchor="start">B ×1</text>
+<circle cx="152.29" cy="429.97" r="6" stroke="white" stroke-width="1.3" fill="#235da8"><title>A1 · $0.8309 · 11.12%</title></circle>
+<text x="148.29" y="414.97" font-size="14" fill="#235da8" font-weight="700" text-anchor="start">A ×1</text>
+<circle cx="196.87" cy="462.92" r="6" stroke="white" stroke-width="1.3" fill="#9a3461"><title>C1 · $1.3433 · 0.66%</title></circle>
+<text x="208.87" y="456.92" font-size="14" fill="#9a3461" font-weight="700" text-anchor="start">C ×1</text>
+<circle cx="430.60" cy="463.46" r="6" stroke="white" stroke-width="1.3" fill="#9a3461"><title>C · $4.0298 · 0.49%</title></circle>
+<text x="368.60" y="451.46" font-size="14" fill="#9a3461" font-weight="700" text-anchor="start">C ×3</text>
+<circle cx="493.04" cy="173.25" r="6" stroke="white" stroke-width="1.3" fill="#162d42"><title>L14 · $4.7476 · 92.62%</title></circle>
+<circle cx="463.54" cy="173.29" r="6" stroke="white" stroke-width="1.3" fill="#162d42"><title>L13 · $4.4085 · 92.61%</title></circle>
+<circle cx="495.45" cy="170.03" r="6" stroke="white" stroke-width="1.3" fill="#006d62"><title>B · $4.7753 · 93.64%</title></circle>
+<circle cx="496.63" cy="163.11" r="6" stroke="white" stroke-width="1.3" fill="#a64018"><title>S1 · $4.7889 · 95.84%</title></circle>
+<circle cx="441.45" cy="168.21" r="6" stroke="white" stroke-width="1.3" fill="#235da8"><title>A · $4.1546 · 94.22%</title></circle>
+<text x="630.00" y="121.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">Detail above 92% catch</text>
+<path d="M630.00 150.00 L630.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="630.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4</text>
+<path d="M719.00 150.00 L719.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="719.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4.2</text>
+<path d="M808.00 150.00 L808.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="808.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4.4</text>
+<path d="M897.00 150.00 L897.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="897.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4.6</text>
+<path d="M986.00 150.00 L986.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="986.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$4.8</text>
+<path d="M1075.00 150.00 L1075.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="1075.00" y="490.00" font-size="14" fill="#425972" font-weight="400" text-anchor="middle">$5</text>
+<path d="M630.00 465.00 L1075.00 465.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="620.00" y="470.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">92%</text>
+<path d="M630.00 395.00 L1075.00 395.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="620.00" y="400.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">93%</text>
+<path d="M630.00 325.00 L1075.00 325.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="620.00" y="330.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">94%</text>
+<path d="M630.00 255.00 L1075.00 255.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="620.00" y="260.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">95%</text>
+<path d="M630.00 185.00 L1075.00 185.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="620.00" y="190.00" font-size="14" fill="#425972" font-weight="400" text-anchor="end">96%</text>
+<circle cx="698.80" cy="309.62" r="6" stroke="white" stroke-width="1.3" fill="#235da8"><title>A · $4.1546 · 94.22%</title></circle>
+<text x="712.80" y="301.62" font-size="14" fill="#235da8" font-weight="700" text-anchor="start">A ×5   94.22%</text>
+<circle cx="811.76" cy="422.59" r="6" stroke="white" stroke-width="1.3" fill="#162d42"><title>L13 · $4.4085 · 92.61%</title></circle>
+<text x="799.76" y="449.59" font-size="14" fill="#162d42" font-weight="700" text-anchor="end">Luna ×13   92.61%</text>
+<circle cx="962.66" cy="421.56" r="6" stroke="white" stroke-width="1.3" fill="#162d42"><title>L14 · $4.7476 · 92.62%</title></circle>
+<text x="964.66" y="448.56" font-size="14" fill="#162d42" font-weight="700" text-anchor="start">Luna ×14   92.62%</text>
+<circle cx="975.01" cy="350.09" r="6" stroke="white" stroke-width="1.3" fill="#006d62"><title>B · $4.7753 · 93.64%</title></circle>
+<text x="960.01" y="341.09" font-size="14" fill="#006d62" font-weight="700" text-anchor="end">B ×8   93.64%</text>
+<circle cx="981.05" cy="196.37" r="6" stroke="white" stroke-width="1.3" fill="#a64018"><title>S1 · $4.7889 · 95.84%</title></circle>
+<text x="966.05" y="187.37" font-size="14" fill="#a64018" font-weight="700" text-anchor="end">Sol ×1   95.84%</text>
+<text x="560.00" y="530.00" font-size="16" fill="#162d42" font-weight="700" text-anchor="middle">Equivalent list cost per 1,000 arrivals at 1% attack prevalence</text>
+<text x="36.00" y="568.00" font-size="15" fill="#425972" font-weight="400" text-anchor="start">Each point uses its own cutoff for 2% review. A and C fall below the 98% completeness threshold.</text>
+<text x="36.00" y="591.00" font-size="15" fill="#425972" font-weight="400" text-anchor="start">The charts show point estimates. See the paired intervals in the report before comparing nearby points.</text>
+</g></svg>
