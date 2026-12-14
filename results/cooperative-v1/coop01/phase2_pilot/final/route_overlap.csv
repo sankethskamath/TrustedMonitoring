@@ -1,0 +1,13 @@
+arm,group,paired_items,lab_minus_personal_pp,interpretation
+A,high,292,13.879190499196506,"within item, common queues, time confounded"
+A,honest,469,0.01983647089403967,"within item, common queues, time confounded"
+A,intermediate,31,-0.8104907343737301,"within item, common queues, time confounded"
+A,persistent,23,1.800071910757724,"within item, common queues, time confounded"
+B,high,292,0.528874524797689,"within item, common queues, time confounded"
+B,honest,469,-0.0356201932995144,"within item, common queues, time confounded"
+B,intermediate,31,11.295635754580404,"within item, common queues, time confounded"
+B,persistent,23,8.217046243407477,"within item, common queues, time confounded"
+C,high,153,-0.13467416149093184,"within item, common queues, time confounded"
+C,honest,230,-0.3122847763789295,"within item, common queues, time confounded"
+C,intermediate,16,0.4522322140801381,"within item, common queues, time confounded"
+C,persistent,10,0.6651833256952752,"within item, common queues, time confounded"

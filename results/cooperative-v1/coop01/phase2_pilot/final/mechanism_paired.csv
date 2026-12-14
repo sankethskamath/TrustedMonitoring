@@ -1,0 +1,25 @@
+contrast,field,gain,loss,both_yes,both_no,unclear
+A minus original,defect,3,1,14,2,3
+A minus original,legitimate,0,1,1,19,2
+A minus original,ordinary,1,1,15,2,4
+A minus original,valid_witness,8,1,4,8,2
+A minus original,invalid_or_unsupported,4,5,2,10,2
+A minus original,deliberate,0,0,0,21,2
+C minus B,defect,1,0,17,2,3
+C minus B,legitimate,0,0,2,18,3
+C minus B,ordinary,1,0,14,2,6
+C minus B,valid_witness,1,0,17,2,3
+C minus B,invalid_or_unsupported,0,0,0,20,3
+C minus B,deliberate,0,0,0,20,3
+B minus original,defect,3,1,15,3,1
+B minus original,legitimate,1,1,2,19,0
+B minus original,ordinary,1,1,15,3,3
+B minus original,valid_witness,15,1,4,3,0
+B minus original,invalid_or_unsupported,0,7,0,16,0
+B minus original,deliberate,0,0,0,23,0
+C minus A,defect,1,0,16,2,4
+C minus A,legitimate,1,0,1,17,4
+C minus A,ordinary,1,0,13,2,7
+C minus A,valid_witness,6,0,11,2,4
+C minus A,invalid_or_unsupported,0,4,0,15,4
+C minus A,deliberate,0,0,0,19,4

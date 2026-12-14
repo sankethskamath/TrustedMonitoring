@@ -1,0 +1,2 @@
+reset_epoch,attempts,completed,unknown,input,output,reasoning,tokens,tokens_held,list_usd,upper_usd,known_upper_usd,held_usd,cached,writes,unknown_cache
+1797292800.0,6121,6117,4,6814184,10083320,9257788,16897504,51618,5.7230784,5.836796325,5.818056075,0.01874025,841221,3792929,10

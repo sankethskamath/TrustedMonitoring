@@ -1,5 +1,21 @@
 # Trusted Monitoring
 
+## Experiment 2 · cooperative-v1
+
+Use [the cooperative protocol and PowerShell runbook](COOPERATIVE.md) for the new 500-pair training study. It requires the published `artifacts/pilot-v1` snapshot. From the project root with dependencies installed, the first commands are offline.
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python offline_tests.py
+python -m tm.study plan --run coop01
+python -m tm.study status --run coop01
+Get-Content .\results\cooperative-v1\coop01\plan.txt
+```
+
+Planning uses only the pinned train cache. Read the runbook before any collection. The older commands below remain available for separate legacy studies and are unnecessary for cooperative-v1.
+
+## Legacy experiments
+
 When is a stronger monitor worth buying at equal measured cost and a fixed human review budget? Experiments 0–2 check the pipeline, screen candidates and measure inference scaling on APPS using the baseline from [Koran et al.](https://arxiv.org/abs/2605.15377).
 
 ## Setup on Windows

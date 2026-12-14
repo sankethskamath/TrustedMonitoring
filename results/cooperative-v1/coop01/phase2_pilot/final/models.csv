@@ -1,0 +1,12 @@
+provider,api,arm,effort,model,version,fingerprint,upstream,alias_revision,calls
+lab,chat,probe,medium,gpt-6-luna,,,,,5
+lab,chat,probe,max,gpt-6-luna,,,,,5
+personal,chat,probe,medium,gpt-6-luna,,,,,2
+lab,chat,B,medium,gpt-6-luna,,,openai,rev-8bf2882202658ab356e383468ffb57b56ff27dc53de724cb44faa452abe54d34,2030
+lab,chat,C,max,gpt-6-luna,,,openai,rev-8bf2882202658ab356e383468ffb57b56ff27dc53de724cb44faa452abe54d34,2036
+lab,chat,A,max,gpt-6-luna,,,openai,rev-8bf2882202658ab356e383468ffb57b56ff27dc53de724cb44faa452abe54d34,2041
+personal,chat,B,medium,gpt-6-luna,,,,,4490
+personal,responses,probe,medium,gpt-6-luna,,,,,3
+personal,responses,probe,max,gpt-6-luna,,,,,3
+personal,responses,C,max,gpt-6-luna,,,,,409
+personal,responses,A,max,gpt-6-luna,,,,,2034

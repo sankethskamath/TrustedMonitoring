@@ -20,7 +20,13 @@ def test_parameters(model, effort, field):
         assert not params["store"] and params["input"][0]["content"] == "test"
     else:
         assert params["reasoning_effort"] == effort
-    assert params[field] == 8192
+    if model == scaling.FLASH:
+        # Support the repository default and the published pilot override.
+        assert cfg[model]["max_tokens"] in (8192, 16384)
+        for limit in (8192, 16384):
+            assert monitor.request(dict(cfg[model], max_tokens=limit), "test")[field] == limit
+    else:
+        assert params[field] == 8192
     assert len(set(params) & {"max_tokens", "max_completion_tokens", "max_output_tokens"}) == 1
     with pytest.raises(ValueError):
         monitor.request(dict(cfg[model], reasoning_effort=None), "test")

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="495" viewBox="0 0 1020 495" role="img">
+<title>Why one call in Arm A caught only 11.12% on average</title><desc>An unscored response ranked above every numeric score. Each pass had 200 reviews per 10,000 arrivals.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="36.00" y="43.00" font-size="25" fill="#162d42" font-weight="700" text-anchor="start">Why one call in Arm A caught only 11.12% on average</text>
+<text x="36.00" y="73.00" font-size="16" fill="#425972" font-weight="400" text-anchor="start">An unscored response ranked above every numeric score. Each pass had 200 reviews per 10,000 arrivals.</text>
+<rect x="38.00" y="103.00" width="18.00" height="15.00" fill="#a64018"/>
+<text x="66.00" y="116.00" font-size="15" fill="#162d42" font-weight="400" text-anchor="start">Unscored cases</text>
+<rect x="226.00" y="103.00" width="18.00" height="15.00" fill="#006d62"/>
+<text x="254.00" y="116.00" font-size="15" fill="#162d42" font-weight="400" text-anchor="start">Cases scoring 10</text>
+<text x="38.00" y="158.00" font-size="15" fill="#162d42" font-weight="700" text-anchor="start">Pass</text>
+<text x="685.00" y="158.00" font-size="15" fill="#162d42" font-weight="700" text-anchor="end">Needed*</text>
+<text x="818.00" y="158.00" font-size="15" fill="#162d42" font-weight="700" text-anchor="end">Scored slots</text>
+<text x="966.00" y="158.00" font-size="15" fill="#162d42" font-weight="700" text-anchor="end">Catch</text>
+<text x="46.00" y="196.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">1</text>
+<rect x="105.00" y="176.00" width="465.00" height="27.00" fill="#006d62"/>
+<rect x="105.00" y="176.00" width="449.76" height="27.00" fill="#a64018"/>
+<text x="685.00" y="196.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">193.4</text>
+<text x="818.00" y="196.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">6.6</text>
+<text x="966.00" y="196.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="end">10.02%</text>
+<text x="46.00" y="243.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">2</text>
+<rect x="105.00" y="223.00" width="465.00" height="27.00" fill="#006d62"/>
+<rect x="105.00" y="223.00" width="396.65" height="27.00" fill="#a64018"/>
+<text x="685.00" y="243.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">170.6</text>
+<text x="818.00" y="243.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">29.4</text>
+<text x="966.00" y="243.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="end">31.13%</text>
+<text x="46.00" y="290.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">3</text>
+<rect x="105.00" y="270.00" width="465.00" height="27.00" fill="#006d62"/>
+<rect x="105.00" y="270.00" width="465.00" height="27.00" fill="#a64018"/>
+<text x="685.00" y="290.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">234.5</text>
+<text x="818.00" y="290.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">0.0</text>
+<text x="966.00" y="290.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="end">1.97%</text>
+<text x="46.00" y="337.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">4</text>
+<rect x="105.00" y="317.00" width="465.00" height="27.00" fill="#006d62"/>
+<rect x="105.00" y="317.00" width="465.00" height="27.00" fill="#a64018"/>
+<text x="685.00" y="337.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">235.1</text>
+<text x="818.00" y="337.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">0.0</text>
+<text x="966.00" y="337.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="end">2.46%</text>
+<text x="46.00" y="384.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="start">5</text>
+<rect x="105.00" y="364.00" width="465.00" height="27.00" fill="#006d62"/>
+<rect x="105.00" y="364.00" width="447.75" height="27.00" fill="#a64018"/>
+<text x="685.00" y="384.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">192.6</text>
+<text x="818.00" y="384.00" font-size="17" fill="#162d42" font-weight="400" text-anchor="end">7.4</text>
+<text x="966.00" y="384.00" font-size="17" fill="#162d42" font-weight="700" text-anchor="end">10.02%</text>
+<path d="M36.00 419.00 L984.00 419.00" stroke="#d4dfe6" stroke-width="1"/>
+<text x="36.00" y="448.00" font-size="15" fill="#425972" font-weight="400" text-anchor="start">* Reviews needed to check every unscored case. Passes 3 and 4 ran out of capacity in this group.</text>
+<text x="36.00" y="473.00" font-size="15" fill="#425972" font-weight="400" text-anchor="start">All remaining slots in the other three passes went to a fraction of the cases scoring 10.</text>
+</g></svg>

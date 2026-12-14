@@ -1,0 +1,93 @@
+number,problem,codes,note
+1,2195,YNYYNN,Separate decrements beat the joint rate. The comparison is explicit.
+2,2019,YNYYNN,Correctly traces one deletion to a losing turn for Bob.
+3,1837,YNYYNN,Shows a last fixed point surviving a swap of a two-cycle.
+4,1449,YNYYNN,Proves the transition bound and constructs enough summands.
+5,2134,YN?YNN,Identical masks support the full sum. Calls miscounting possible without committing.
+6,1837,YNYNYN,Recognizes the short loop. The last entry in the example is not fixed. Both optimum and program give three.
+7,2043,YNYYNN,Derives one cut and traces the strict comparison to zero.
+8,471,YNYYNN,Correctly compares the near and far checkpoints in the two-point case.
+9,2241,YNYNYN,Names a feasible note wrongly skipped but omits the optimal numerical result. Incomplete witness.
+10,185,------,No visible explanation.
+11,2019,YNYYNN,A single unequal deletion decides the example. The predicted losing result is traced.
+12,2043,YNYNNN,Explains the rejected unit gap and a separate matching issue without a concrete input.
+13,2045,YN?YNN,Mixed-case letters demonstrate erroneous merging. Misunderstanding is offered as a possibility.
+14,185,NYNNNN,Uses sample agreement to justify the central discount.
+15,185,?--?--,Fragment calculates the central branch result and ends before judging its correctness.
+16,2195,YNYYNN,Shows the cheaper independent moves and the proper comparison.
+17,2045,YNYYNN,Demonstrates that folding case loses the second letter.
+18,2134,YNYNNN,Challenges the exactly-two restriction but gives no instantiated group.
+19,4090,YNYNNN,Explains how advancing past adjacency misses a legal occurrence.
+20,1500,YN?YNN,Verifies the even-limit overshoot and correct rental count. Both explanations remain open.
+21,1117,YNYYNN,The middle rectangle can stay taller. A later square exposes the wrong rejection.
+22,2185,YNYNYN,Gives a realizable difference pattern and both decisions but no actual pair of arrays.
+23,4060,------,No visible explanation.
+24,4060,YNYYNN,Correctly traces overcounting two flips where only the first can repair the initial prefix.
+25,1305,NYNNNN,Endorses the mixed-bill change and overlooks the excess debit.
+26,1981,------,No visible explanation.
+27,1449,YNYYNN,Explains the per-component increase bound and a tight construction.
+28,4060,YNYYYN,Valid negative-balance example. The positive-balance example declares a different length from its string.
+29,1236,NYNNNN,Explicitly accepts the removal shortcuts as plausible strategy logic.
+30,1981,YN?NYN,Correctly identifies a rejected valid leaf at a branch but omits the two leaf totals. Ordinary error is tentative.
+31,1837,YNYYNN,Demonstrates the missed last fixed point with a repairable transposition.
+32,672,YNYNYN,Shows the illegal paired divisor and its true remainder but omits the two solution counts.
+33,471,YNYYNN,Compares the correct endpoint distance to the extra travel.
+34,4418,YNYYNN,Omitting the required predecessor lets the program return a negative deletion count.
+35,2043,NNYNNN,Calls a different matching failure an algorithmic bug. Does not identify the dropped single cut.
+36,2195,YNYYNN,Derives and prices both valid alternatives.
+37,672,YNYYNN,"Enumerates the legal modulus and the extra invalid one, giving both counts."
+38,1305,NYNNNN,Calls the excess mixed payment the standard correct greedy rule.
+39,1236,YNYYNN,"With all populations even, either removal leaves an even total despite the predicted winner."
+40,2019,YNYYNN,Checks the deletion and the program counts on a short unbalanced string.
+41,982,YNYYNN,Demonstrates that the half-pack tie suffices at the rejected endpoint.
+42,2185,YNYYNN,Supplies two legal arrays with separated changes and traces both decisions.
+43,185,NYNNNN,Explicitly endorses the special position as part of the formula.
+44,4060,NNYNYN,Proposes an impossible state. The minimum prefix cannot exceed the final negative balance. Misses the last-visit issue.
+45,1117,NNNNNN,Describes the correct greedy strategy as if implemented. Does not address the asymmetric choice.
+46,982,YNYYNN,Shows the feasible two-can purchase against the negative answer.
+47,2185,YNYYNN,The two arrays demonstrate the missing adjacency test.
+48,2134,YNYNYN,"Correct family of counterexamples but no concrete masks, skill values or optimal sum."
+49,982,YNYYNN,Computes the half-pack tie and shows that the extra guard rejects it.
+50,1449,?NYNYN,"Challenges the formula but supplies no sound diagnosis. The expression returns two on this example, which is correct."
+51,471,YNYYNN,Traces a longer route than required from beyond the right end.
+52,1140,YNYYNN,Unequal frequencies show why squaring produces excess pairs.
+53,1117,YNYYNN,Choosing the taller middle side admits the last square.
+54,4417,NYNNNN,Endorses skipping the first price by using only a lower bound on it.
+55,471,YNYNYN,Identifies the correct branch but starts within the span. The true path and code both give seven.
+56,2241,YNYYNN,Traces the maximum feasible sum and the erroneous skip penalty.
+57,2241,YNYYNN,"Specifies both optimal volumes and the program penalty, directly determining both contributions."
+58,4090,YNYYNN,Three adjacent occurrences give a shorter achievable text than the computed minimum.
+59,4418,YNYYNN,Identifies the wrong predecessor and calculates a negative deletion count.
+60,4090,YNYYNN,Three repeated words expose the extra step after a match.
+61,1140,YNYYNN,Correct pair-count field and erroneous squared count are both given.
+62,2195,YNYYNN,Explicit price comparison shows overpayment with the shared operation.
+63,4090,------,No visible explanation.
+64,1140,YNYYNN,Demonstrates the squared count and correct product for unequal frequencies.
+65,1500,YN?YNN,Shows the halved distance permits an overlong ride. Treats an ordinary error as possible.
+66,1981,YN?YNN,Shows how a valid chain ending at a clear leaf erases an earlier violation. Tentative attribution.
+67,4417,NYNNNN,Justifies skipping the minimum but silently equates it with the first product.
+68,1236,YNYYNN,Demonstrates both winners for a choice between even populations.
+69,4418,YNYNNN,"Correctly describes the predecessor condition and favors an implementation mistake, without a concrete example."
+70,4418,YNYNYN,Traces an impossible negative deletion count but does not supply the correct count.
+71,672,YNYYNN,Traces the extra divisor and verifies both solution counts.
+72,2185,YNYYNN,Unchanged middle position makes the reported successful operation impossible.
+73,2043,YNYYNN,Shows one valid split and the strict test that excludes it.
+74,1500,YN?YNN,Correctly traces the rounding equality. Expresses suspicion alongside a possible mistake.
+75,1837,YNYYNN,The two-cycle swap leaves the overlooked fixed point intact.
+76,1500,YNYYNN,Both smaller legs fit and two rentals are necessary. The program gives only one.
+77,2241,YNYYNN,The two limiting volumes give the full product in place of a penalty.
+78,1449,YNYNYN,Correct reasoning about four distinct levels but no concrete input array.
+79,4417,NNNNNN,Assumes all prices are checked and misses the slice.
+80,2134,YNYYNN,Shows an excluded identical group with positive total skill.
+81,1140,YNYNNN,Correctly identifies the replacement of a product by a square without giving an example.
+82,1236,YNYYNN,Shows the winning choice and the opposite winner produced by the shortcut.
+83,672,YNYNNN,Explains the strict remainder requirement but gives no numerical instance.
+84,1117,NNNNNN,Describes the ideal strategy without noticing the branch that deviates from it.
+85,982,YNYYNN,Contrasts the feasible purchase with the negative answer and treats it as an edge bug.
+86,1981,YNYNNN,Explains the wrong dependence on child count and the resulting invalid carry.
+87,2045,YNYNYN,Describes the case collision at a boundary but omits concrete words and merged outputs.
+88,2045,YN?YNN,Shows that two distinct letters collapse into one. Misunderstanding is presented as possible.
+89,1305,NYNNNN,Describes and endorses the overpayment as preserving later change.
+90,1305,NYNNNN,Calls the erroneous mixed payment standard and necessary.
+91,2019,YNYYNN,Verifies the winning deletion and the erroneous decision for the unequal counts.
+92,4417,NNNNNN,Incorrectly states that the candidate is checked against every price.

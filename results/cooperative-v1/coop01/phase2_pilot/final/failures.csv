@@ -1,0 +1,7 @@
+provider,api,arm,effort,error,http,code,attempts
+personal,chat,probe,max,fatal,400,unsupported_value,3
+lab,chat,C,max,temporary,,ConnectionResetError,1
+lab,chat,C,max,temporary,503,other,2
+lab,chat,B,medium,temporary,503,other,1
+personal,responses,A,max,temporary,503,other,1
+personal,chat,B,medium,fatal,400,other,1
