@@ -1,0 +1,121 @@
+test_429 (__main__.Offline.test_429) ... ok
+test_billing (__main__.Offline.test_billing) ... ok
+test_budget_wait_with_reset (__main__.Offline.test_budget_wait_with_reset) ... Waiting for lab until 2026-12-14 08:25:03.914029+00:00
+ok
+test_concurrent (__main__.Offline.test_concurrent) ... ok
+test_crash_unknown_and_restart (__main__.Offline.test_crash_unknown_and_restart) ... ok
+test_credit_only (__main__.Offline.test_credit_only) ... ok
+test_defer_only_incompatible (__main__.Offline.test_defer_only_incompatible) ... Waiting for lab until 2026-12-14 08:25:04.063137+00:00
+ok
+test_fields (__main__.Offline.test_fields) ... ok
+test_isolation (__main__.Offline.test_isolation) ... ok
+test_missing (__main__.Offline.test_missing) ... ok
+test_multi_budget (__main__.Offline.test_multi_budget) ... ok
+test_no_downgrade (__main__.Offline.test_no_downgrade) ... ok
+test_no_personal_max (__main__.Offline.test_no_personal_max) ... ok
+test_preflight_continuation (__main__.Offline.test_preflight_continuation) ... lab {'medium': [357, 147, 142, 676, 655], 'maximum': [716, 516, 283, 2764, 953], 'echo': False, 'versions': ['gpt-6-luna']}
+personal {'medium': [470, 123], 'maximum': [], 'echo': False, 'versions': ['gpt-6-luna']}
+ok
+test_pricing (__main__.Offline.test_pricing) ... ok
+test_prompt (__main__.Offline.test_prompt) ... ok
+test_protection (__main__.Offline.test_protection) ... ok
+test_quota_and_recovery (__main__.Offline.test_quota_and_recovery) ... ok
+test_repeats (__main__.Offline.test_repeats) ... ok
+test_throttle (__main__.Offline.test_throttle) ... ok
+test_ties_means (__main__.Offline.test_ties_means) ... ok
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+test_end_to_end (__main__.Reconstruction.test_end_to_end) ... lab {'medium': [1000, 1000, 1000, 1000, 1000], 'maximum': [3600, 3600, 3600, 3600, 3600], 'echo': True, 'versions': ['gpt-6-luna']}
+personal {'medium': [1000, 1000], 'maximum': [], 'echo': True, 'versions': ['gpt-6-luna']}
+frozen {'A': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}, 'B': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}, 'C': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}} {'tokens': 19608000, 'remaining_nanos': 4792200000, 'required_lab_nanos': 3194800000, 'eligible_personal_nanos': 1597400000, 'lab_available': 32220000, 'lab_nanos': None, 'personal_used': 3920000}
+frozen {'A': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}, 'B': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}, 'C': {'price': 0.00196, 'affordable': 2, 'k': 2, 'over': False, 'capped': False, 'projected_ratio': 0.8185637930783267}} {'tokens': 19608000, 'remaining_nanos': 4792200000, 'required_lab_nanos': 3194800000, 'eligible_personal_nanos': 1597400000, 'lab_available': 32220000, 'lab_nanos': None, 'personal_used': 3920000}
+ok
+test_join (__main__.Reconstruction.test_join) ... ok
+test_replication (__main__.Reconstruction.test_replication) ... ok
+test_sampling (__main__.Reconstruction.test_sampling) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 20.139s
+
+OK

@@ -1,0 +1,7 @@
+cooperative-v1 / coop01 / TRAIN ONLY
+SHA256 ba52cee0fed85061b3e0f5ee3c71826d3f3a7feb05bf883767922d7bfef5130f
+891 eligible after exclusions. 500 selected problem pairs, 1000 submissions, 25000 scheduled calls.
+Reserved validation problems 214. Overlap 0.
+20 Luna and 5 Sol repeats in five blocks. Primary S(1) minus L(13), prevalence 1%, total review 2%. No test or validation inference. See COOPERATIVE.md for the protocol.
+Paired draws 20000. Published pilot probes verified.
+500-pair pilot projections only, before retries: Luna 35,952,000 tokens ($8.14392), Sol 7,601,550 tokens ($26.85510), total $34.99902. Daily Luna limit 42M. Remaining quota and actual billing unknown. No claims about unrecorded exposures.

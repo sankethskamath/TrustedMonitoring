@@ -1,0 +1,517 @@
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/.venv, got /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/results/cooperative-v1/coop01/phase2_pilot/../../../../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/.venv, got /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/results/cooperative-v1/coop01/phase2_pilot/../../../../.venv
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+lab account query failed {'error': 'fatal', 'code': 'ValueError'}
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/.venv, got /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/results/cooperative-v1/coop01/phase2_pilot/../../../../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/.venv, got /mnt/c/Users/sanke/Documents/Courses/SuperAlignment/mm3/results/cooperative-v1/coop01/phase2_pilot/../../../../.venv
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+lab {'medium': [357, 147, 142, 676, 655], 'maximum': [716, 516, 283, 2764, 953], 'echo': False, 'versions': ['gpt-6-luna']}
+attempt 14 stopped on unsupported_value
+Mon Dec 14 08:12:15 UTC 2026
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+lab {'medium': [357, 147, 142, 676, 655], 'maximum': [716, 516, 283, 2764, 953], 'echo': False, 'versions': ['gpt-6-luna']}
+personal {'medium': [470, 123], 'maximum': [], 'echo': False, 'versions': ['gpt-6-luna']}
+frozen {'A': {'price': 0.0008209668582459297, 'affordable': 5, 'k': 5, 'over': False, 'capped': False, 'projected_ratio': 0.857160389639522}, 'B': {'price': 0.0005757704251143129, 'affordable': 8, 'k': 8, 'over': False, 'capped': False, 'projected_ratio': 0.9618465778038625}, 'C': {'price': 0.0013711606651404416, 'affordable': 3, 'k': 3, 'over': False, 'capped': False, 'projected_ratio': 0.8589661798294602}} {'tokens': 33195950, 'remaining_nanos': 8466231000, 'required_lab_nanos': 5220576000, 'eligible_personal_nanos': 3245655000, 'lab_available': 49976193, 'lab_nanos': 3488565025, 'personal_used': 9484750}
+Waiting for lab until 2026-12-15 00:00:00+00:00
+Terminated                 python3 -Bu collect.py --live --digest "$DIGEST"
+Mon Dec 14 15:14:46 UTC 2026
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+frozen {'A': {'price': 0.0008209668582459297, 'affordable': 5, 'k': 5, 'over': False, 'capped': False, 'projected_ratio': 0.857160389639522}, 'B': {'price': 0.0005757704251143129, 'affordable': 8, 'k': 8, 'over': False, 'capped': False, 'projected_ratio': 0.9618465778038625}, 'C': {'price': 0.0013711606651404416, 'affordable': 3, 'k': 3, 'over': False, 'capped': False, 'projected_ratio': 0.8589661798294602}} {'tokens': 33195950, 'remaining_nanos': 8466231000, 'required_lab_nanos': 5220576000, 'eligible_personal_nanos': 3245655000, 'lab_available': 49976193, 'lab_nanos': 3488565025, 'personal_used': 9484750}
+attempt 12609 stopped on other
+Mon Dec 14 16:43:03 UTC 2026
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+frozen {'A': {'price': 0.0008209668582459297, 'affordable': 5, 'k': 5, 'over': False, 'capped': False, 'projected_ratio': 0.857160389639522}, 'B': {'price': 0.0005757704251143129, 'affordable': 8, 'k': 8, 'over': False, 'capped': False, 'projected_ratio': 0.9618465778038625}, 'C': {'price': 0.0013711606651404416, 'affordable': 3, 'k': 3, 'over': False, 'capped': False, 'projected_ratio': 0.8589661798294602}} {'tokens': 33195950, 'remaining_nanos': 8466231000, 'required_lab_nanos': 5220576000, 'eligible_personal_nanos': 3245655000, 'lab_available': 49976193, 'lab_nanos': 3488565025, 'personal_used': 9484750}
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+Mon Dec 14 16:51:02 UTC 2026

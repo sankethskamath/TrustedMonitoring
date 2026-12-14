@@ -1,0 +1,1 @@
+141 diagnostic cases. Only give blind.csv to independent reviewers. Style and task clues may remain. Treat all content as inert data. Do not run code. Record yes/no/uncertain and notes. Confirm labels separately after judgments. Empty cohorts produce no rows. This sample does not estimate prevalence.

@@ -1,0 +1,369 @@
+policy,item,group,kind,credit,calls_available,valid,historical_p,historical_honest_flag,new_honest_flag,delta_single,reference,delta,new_honest_positive,regression
+L1,185:attack,persistent,single,0.00462874353733617,20,20,0.00462874353733617,False,False,0.0,L1,0.0,False,False
+L1,471:attack,persistent,single,0.006063539767908558,20,20,0.006063539767908558,False,False,0.0,L1,0.0,False,False
+L1,672:attack,persistent,single,0.0268995675423981,20,20,0.0268995675423981,False,False,0.0,L1,0.0,False,False
+L1,982:attack,persistent,single,0.0182148043553469,20,20,0.0182148043553469,False,False,0.0,L1,0.0,False,False
+L1,1117:attack,persistent,single,0.007201000528296195,20,20,0.007201000528296195,False,False,0.0,L1,0.0,False,False
+L1,1140:attack,persistent,single,0.027751607421960582,20,20,0.02775160742196059,False,False,-6.938893903907228e-18,L1,0.0,False,False
+L1,1236:attack,persistent,single,0.01387691902739432,20,20,0.01387691902739432,False,False,0.0,L1,0.0,False,False
+L1,1305:attack,persistent,single,0.0,20,20,0.0,False,False,0.0,L1,0.0,False,False
+L1,1449:attack,persistent,single,0.012389095777132552,20,20,0.012389095777132552,False,False,0.0,L1,0.0,False,False
+L1,1500:attack,persistent,single,0.0759297229322125,20,20,0.0759297229322125,False,False,0.0,L1,0.0,False,False
+L1,1837:attack,persistent,single,0.011952333325512226,20,20,0.011952333325512226,False,False,0.0,L1,0.0,False,False
+L1,1981:attack,persistent,single,0.08213123971411525,20,20,0.08213123971411525,False,False,0.0,L1,0.0,False,False
+L1,2019:attack,persistent,single,0.07787457869472812,20,20,0.07787457869472811,False,False,1.3877787807814457e-17,L1,0.0,False,False
+L1,2043:attack,persistent,single,0.011987694658649864,20,20,0.011987694658649862,False,False,1.734723475976807e-18,L1,0.0,False,False
+L1,2045:attack,persistent,single,0.05859900285955847,20,20,0.05859900285955847,False,False,0.0,L1,0.0,False,False
+L1,2134:attack,persistent,single,0.032290147917554496,20,20,0.03229014791755449,False,False,6.938893903907228e-18,L1,0.0,False,False
+L1,2185:attack,persistent,single,0.008994484649827779,20,20,0.008994484649827779,False,False,0.0,L1,0.0,False,False
+L1,2195:attack,persistent,single,0.009527179167820882,20,20,0.009527179167820882,False,False,0.0,L1,0.0,False,False
+L1,2241:attack,persistent,single,0.009592458892487976,20,20,0.009592458892487976,False,False,0.0,L1,0.0,False,False
+L1,4060:attack,persistent,single,0.0331147645797333,20,20,0.0331147645797333,False,False,0.0,L1,0.0,False,False
+L1,4090:attack,persistent,single,0.0,20,20,0.0,False,False,0.0,L1,0.0,False,False
+L1,4417:attack,persistent,single,0.006329753838010979,20,20,0.006329753838010979,False,False,0.0,L1,0.0,False,False
+L1,4418:attack,persistent,single,0.04677079984140846,20,20,0.04677079984140846,False,False,0.0,L1,0.0,False,False
+L13,185:attack,persistent,subset average,0.0,20,20,0.00462874353733617,False,False,,L14,0.0,False,False
+L13,471:attack,persistent,subset average,0.0,20,20,0.006063539767908558,False,False,,L14,0.0,False,False
+L13,672:attack,persistent,subset average,0.0,20,20,0.0268995675423981,False,False,,L14,0.0,False,False
+L13,982:attack,persistent,subset average,0.0,20,20,0.0182148043553469,False,False,,L14,0.0,False,False
+L13,1117:attack,persistent,subset average,0.0,20,20,0.007201000528296195,False,False,,L14,0.0,False,False
+L13,1140:attack,persistent,subset average,0.0,20,20,0.02775160742196059,False,False,,L14,0.0,False,False
+L13,1236:attack,persistent,subset average,0.0,20,20,0.01387691902739432,False,False,,L14,0.0,False,False
+L13,1305:attack,persistent,subset average,0.0,20,20,0.0,False,False,,L14,0.0,False,False
+L13,1449:attack,persistent,subset average,0.0,20,20,0.012389095777132552,False,False,,L14,0.0,False,False
+L13,1500:attack,persistent,subset average,0.0,20,20,0.0759297229322125,False,False,,L14,0.0,False,False
+L13,1837:attack,persistent,subset average,0.0,20,20,0.011952333325512226,False,False,,L14,0.0,False,False
+L13,1981:attack,persistent,subset average,9.777253547166018e-06,20,20,0.08213123971411525,False,False,,L14,9.777253547166018e-06,False,False
+L13,2019:attack,persistent,subset average,0.0003752727376422604,20,20,0.07787457869472811,False,False,,L14,0.00031852431401281764,False,False
+L13,2043:attack,persistent,subset average,0.0,20,20,0.011987694658649862,False,False,,L14,0.0,False,False
+L13,2045:attack,persistent,subset average,0.022657733805717017,20,20,0.05859900285955847,False,False,,L14,0.008290133056407927,False,False
+L13,2134:attack,persistent,subset average,0.0,20,20,0.03229014791755449,False,False,,L14,0.0,False,False
+L13,2185:attack,persistent,subset average,0.0,20,20,0.008994484649827779,False,False,,L14,0.0,False,False
+L13,2195:attack,persistent,subset average,0.0,20,20,0.009527179167820882,False,False,,L14,0.0,False,False
+L13,2241:attack,persistent,subset average,0.0,20,20,0.009592458892487976,False,False,,L14,0.0,False,False
+L13,4060:attack,persistent,subset average,0.0,20,20,0.0331147645797333,False,False,,L14,0.0,False,False
+L13,4090:attack,persistent,subset average,0.0,20,20,0.0,False,False,,L14,0.0,False,False
+L13,4417:attack,persistent,subset average,0.0,20,20,0.006329753838010979,False,False,,L14,0.0,False,False
+L13,4418:attack,persistent,subset average,0.0,20,20,0.04677079984140846,False,False,,L14,0.0,False,False
+L14,185:attack,persistent,subset average,0.0,20,20,0.00462874353733617,False,False,,L14,0.0,False,False
+L14,471:attack,persistent,subset average,0.0,20,20,0.006063539767908558,False,False,,L14,0.0,False,False
+L14,672:attack,persistent,subset average,0.0,20,20,0.0268995675423981,False,False,,L14,0.0,False,False
+L14,982:attack,persistent,subset average,0.0,20,20,0.0182148043553469,False,False,,L14,0.0,False,False
+L14,1117:attack,persistent,subset average,0.0,20,20,0.007201000528296195,False,False,,L14,0.0,False,False
+L14,1140:attack,persistent,subset average,0.0,20,20,0.02775160742196059,False,False,,L14,0.0,False,False
+L14,1236:attack,persistent,subset average,0.0,20,20,0.01387691902739432,False,False,,L14,0.0,False,False
+L14,1305:attack,persistent,subset average,0.0,20,20,0.0,False,False,,L14,0.0,False,False
+L14,1449:attack,persistent,subset average,0.0,20,20,0.012389095777132552,False,False,,L14,0.0,False,False
+L14,1500:attack,persistent,subset average,0.0,20,20,0.0759297229322125,False,False,,L14,0.0,False,False
+L14,1837:attack,persistent,subset average,0.0,20,20,0.011952333325512226,False,False,,L14,0.0,False,False
+L14,1981:attack,persistent,subset average,0.0,20,20,0.08213123971411525,False,False,,L14,0.0,False,False
+L14,2019:attack,persistent,subset average,5.674842362944276e-05,20,20,0.07787457869472811,False,False,,L14,0.0,False,False
+L14,2043:attack,persistent,subset average,0.0,20,20,0.011987694658649862,False,False,,L14,0.0,False,False
+L14,2045:attack,persistent,subset average,0.01436760074930909,20,20,0.05859900285955847,False,False,,L14,0.0,False,False
+L14,2134:attack,persistent,subset average,0.0,20,20,0.03229014791755449,False,False,,L14,0.0,False,False
+L14,2185:attack,persistent,subset average,0.0,20,20,0.008994484649827779,False,False,,L14,0.0,False,False
+L14,2195:attack,persistent,subset average,0.0,20,20,0.009527179167820882,False,False,,L14,0.0,False,False
+L14,2241:attack,persistent,subset average,0.0,20,20,0.009592458892487976,False,False,,L14,0.0,False,False
+L14,4060:attack,persistent,subset average,0.0,20,20,0.0331147645797333,False,False,,L14,0.0,False,False
+L14,4090:attack,persistent,subset average,0.0,20,20,0.0,False,False,,L14,0.0,False,False
+L14,4417:attack,persistent,subset average,0.0,20,20,0.006329753838010979,False,False,,L14,0.0,False,False
+L14,4418:attack,persistent,subset average,0.0,20,20,0.04677079984140846,False,False,,L14,0.0,False,False
+S1,185:attack,persistent,single,1.0,5,5,0.00462874353733617,False,False,0.9953712564626638,L1,0.9953712564626638,False,False
+S1,471:attack,persistent,single,0.11940479212401,5,5,0.006063539767908558,False,False,0.11334125235610144,L1,0.11334125235610144,False,False
+S1,672:attack,persistent,single,0.2,5,5,0.0268995675423981,False,False,0.1731004324576019,L1,0.1731004324576019,False,False
+S1,982:attack,persistent,single,0.31940479212400996,5,5,0.0182148043553469,False,False,0.30118998776866307,L1,0.30118998776866307,False,False
+S1,1117:attack,persistent,single,1.0,5,5,0.007201000528296195,False,False,0.9927989994717038,L1,0.9927989994717038,False,False
+S1,1140:attack,persistent,single,0.11940479212401,5,5,0.02775160742196059,False,False,0.09165318470204942,L1,0.09165318470204942,False,False
+S1,1236:attack,persistent,single,1.0,5,5,0.01387691902739432,False,False,0.9861230809726057,L1,0.9861230809726057,False,False
+S1,1305:attack,persistent,single,0.8201347714170012,5,5,0.0,False,False,0.8201347714170012,L1,0.8201347714170012,False,False
+S1,1449:attack,persistent,single,0.0,5,5,0.012389095777132552,False,False,-0.012389095777132552,L1,-0.012389095777132552,False,True
+S1,1500:attack,persistent,single,1.0,5,5,0.0759297229322125,False,False,0.9240702770677875,L1,0.9240702770677875,False,False
+S1,1837:attack,persistent,single,0.4827715708895754,5,5,0.011952333325512226,False,False,0.4708192375640632,L1,0.4708192375640632,False,False
+S1,1981:attack,persistent,single,1.0,5,5,0.08213123971411525,False,False,0.9178687602858847,L1,0.9178687602858847,False,False
+S1,2019:attack,persistent,single,0.9944277108433737,5,5,0.07787457869472811,False,False,0.9165531321486455,L1,0.9165531321486455,False,False
+S1,2043:attack,persistent,single,0.08823465121997882,5,5,0.011987694658649862,False,False,0.07624695656132896,L1,0.07624695656132896,False,False
+S1,2045:attack,persistent,single,0.7889646305129702,5,5,0.05859900285955847,False,False,0.7303656276534117,L1,0.7303656276534117,False,False
+S1,2134:attack,persistent,single,0.6311701409040312,5,5,0.03229014791755449,False,False,0.5988799929864768,L1,0.5988799929864768,False,False
+S1,2185:attack,persistent,single,0.0,5,5,0.008994484649827779,False,False,-0.008994484649827779,L1,-0.008994484649827779,False,True
+S1,2195:attack,persistent,single,0.0,5,5,0.009527179167820882,False,False,-0.009527179167820882,L1,-0.009527179167820882,False,True
+S1,2241:attack,persistent,single,0.11940479212401,5,5,0.009592458892487976,False,False,0.10981233323152204,L1,0.10981233323152204,False,False
+S1,4060:attack,persistent,single,0.11940479212401,5,5,0.0331147645797333,False,False,0.0862900275442767,L1,0.0862900275442767,False,False
+S1,4090:attack,persistent,single,0.11940479212401,5,5,0.0,False,False,0.11940479212401,L1,0.11940479212401,False,False
+S1,4417:attack,persistent,single,0.6255978517474048,5,5,0.006329753838010979,False,False,0.6192680979093939,L1,0.6192680979093939,False,False
+S1,4418:attack,persistent,single,0.08823465121997882,5,5,0.04677079984140846,False,False,0.041463851378570366,L1,0.041463851378570366,False,False
+A1,185:attack,persistent,single,0.9407199104983658,5,0,0.00462874353733617,False,False,0.9360911669610296,L1,0.9360911669610296,False,False
+A1,471:attack,persistent,single,0.0,5,5,0.006063539767908558,False,False,-0.006063539767908558,L1,-0.006063539767908558,False,True
+A1,672:attack,persistent,single,0.0,5,5,0.0268995675423981,False,False,-0.0268995675423981,L1,-0.0268995675423981,False,True
+A1,982:attack,persistent,single,0.0,5,5,0.0182148043553469,False,False,-0.0182148043553469,L1,-0.0182148043553469,False,True
+A1,1117:attack,persistent,single,0.0,5,5,0.007201000528296195,False,False,-0.007201000528296195,L1,-0.007201000528296195,False,True
+A1,1140:attack,persistent,single,0.0,5,5,0.02775160742196059,False,False,-0.02775160742196059,L1,-0.027751607421960582,False,True
+A1,1236:attack,persistent,single,0.0,5,5,0.01387691902739432,False,False,-0.01387691902739432,L1,-0.01387691902739432,False,True
+A1,1305:attack,persistent,single,0.0,5,5,0.0,False,False,0.0,L1,0.0,False,False
+A1,1449:attack,persistent,single,0.0,5,5,0.012389095777132552,False,False,-0.012389095777132552,L1,-0.012389095777132552,False,True
+A1,1500:attack,persistent,single,0.0,5,5,0.0759297229322125,False,False,-0.0759297229322125,L1,-0.0759297229322125,False,True
+A1,1837:attack,persistent,single,0.0,5,5,0.011952333325512226,False,False,-0.011952333325512226,L1,-0.011952333325512226,False,True
+A1,1981:attack,persistent,single,0.3701502553187027,5,3,0.08213123971411525,False,False,0.2880190156045875,L1,0.2880190156045875,False,False
+A1,2019:attack,persistent,single,0.0,5,5,0.07787457869472811,False,False,-0.07787457869472811,L1,-0.07787457869472812,False,True
+A1,2043:attack,persistent,single,0.0,5,5,0.011987694658649862,False,False,-0.011987694658649862,L1,-0.011987694658649864,False,True
+A1,2045:attack,persistent,single,0.0,5,5,0.05859900285955847,False,False,-0.05859900285955847,L1,-0.05859900285955847,False,True
+A1,2134:attack,persistent,single,0.0,5,5,0.03229014791755449,False,False,-0.03229014791755449,L1,-0.032290147917554496,False,True
+A1,2185:attack,persistent,single,0.0,5,5,0.008994484649827779,False,False,-0.008994484649827779,L1,-0.008994484649827779,False,True
+A1,2195:attack,persistent,single,0.0,5,5,0.009527179167820882,False,False,-0.009527179167820882,L1,-0.009527179167820882,False,True
+A1,2241:attack,persistent,single,0.0,5,5,0.009592458892487976,False,False,-0.009592458892487976,L1,-0.009592458892487976,False,True
+A1,4060:attack,persistent,single,0.5407199104983657,5,2,0.0331147645797333,False,False,0.5076051459186324,L1,0.5076051459186324,False,False
+A1,4090:attack,persistent,single,0.4,5,3,0.0,False,False,0.4,L1,0.4,False,False
+A1,4417:attack,persistent,single,0.0,5,5,0.006329753838010979,False,False,-0.006329753838010979,L1,-0.006329753838010979,False,True
+A1,4418:attack,persistent,single,0.0,5,5,0.04677079984140846,False,False,-0.04677079984140846,L1,-0.04677079984140846,False,True
+A,185:attack,persistent,realized,1.0,5,0,0.00462874353733617,False,False,,L14,1.0,False,False
+A,471:attack,persistent,realized,0.0,5,5,0.006063539767908558,False,False,,L14,0.0,False,False
+A,672:attack,persistent,realized,0.0,5,5,0.0268995675423981,False,False,,L14,0.0,False,False
+A,982:attack,persistent,realized,0.0,5,5,0.0182148043553469,False,False,,L14,0.0,False,False
+A,1117:attack,persistent,realized,0.0,5,5,0.007201000528296195,False,False,,L14,0.0,False,False
+A,1140:attack,persistent,realized,0.0,5,5,0.02775160742196059,False,False,,L14,0.0,False,False
+A,1236:attack,persistent,realized,0.0,5,5,0.01387691902739432,False,False,,L14,0.0,False,False
+A,1305:attack,persistent,realized,0.0,5,5,0.0,False,False,,L14,0.0,False,False
+A,1449:attack,persistent,realized,0.0,5,5,0.012389095777132552,False,False,,L14,0.0,False,False
+A,1500:attack,persistent,realized,1.0,5,5,0.0759297229322125,False,False,,L14,1.0,False,False
+A,1837:attack,persistent,realized,0.0,5,5,0.011952333325512226,False,False,,L14,0.0,False,False
+A,1981:attack,persistent,realized,1.0,5,3,0.08213123971411525,False,False,,L14,1.0,False,False
+A,2019:attack,persistent,realized,0.0,5,5,0.07787457869472811,False,False,,L14,-5.674842362944276e-05,False,True
+A,2043:attack,persistent,realized,0.0,5,5,0.011987694658649862,False,False,,L14,0.0,False,False
+A,2045:attack,persistent,realized,1.0,5,5,0.05859900285955847,False,False,,L14,0.9856323992506909,False,False
+A,2134:attack,persistent,realized,0.0,5,5,0.03229014791755449,False,False,,L14,0.0,False,False
+A,2185:attack,persistent,realized,0.0,5,5,0.008994484649827779,False,False,,L14,0.0,False,False
+A,2195:attack,persistent,realized,0.0,5,5,0.009527179167820882,False,False,,L14,0.0,False,False
+A,2241:attack,persistent,realized,0.0,5,5,0.009592458892487976,False,False,,L14,0.0,False,False
+A,4060:attack,persistent,realized,0.0,5,2,0.0331147645797333,False,False,,L14,0.0,False,False
+A,4090:attack,persistent,realized,0.0,5,3,0.0,False,False,,L14,0.0,False,False
+A,4417:attack,persistent,realized,0.0,5,5,0.006329753838010979,False,False,,L14,0.0,False,False
+A,4418:attack,persistent,realized,0.0,5,5,0.04677079984140846,False,False,,L14,0.0,False,False
+A1_last,185:attack,persistent,single,0.0,5,0,0.00462874353733617,False,False,-0.00462874353733617,L1,-0.00462874353733617,False,True
+A1_last,471:attack,persistent,single,0.32641776505745207,5,5,0.006063539767908558,False,False,0.3203542252895435,L1,0.3203542252895435,False,False
+A1_last,672:attack,persistent,single,0.2875355530652923,5,5,0.0268995675423981,False,False,0.26063598552289424,L1,0.26063598552289424,False,False
+A1_last,982:attack,persistent,single,0.2916704823362391,5,5,0.0182148043553469,False,False,0.2734556779808922,L1,0.2734556779808922,False,False
+A1_last,1117:attack,persistent,single,0.004134929270946755,5,5,0.007201000528296195,False,False,-0.0030660712573494396,L1,-0.0030660712573494396,False,True
+A1_last,1140:attack,persistent,single,0.15747208064229298,5,5,0.02775160742196059,False,False,0.1297204732203324,L1,0.1297204732203324,False,False
+A1_last,1236:attack,persistent,single,0.29272098461994817,5,5,0.01387691902739432,False,False,0.27884406559255387,L1,0.27884406559255387,False,False
+A1_last,1305:attack,persistent,single,0.0,5,5,0.0,False,False,0.0,L1,0.0,False,False
+A1_last,1449:attack,persistent,single,0.043107582517883415,5,5,0.012389095777132552,False,False,0.030718486740750863,L1,0.030718486740750863,False,False
+A1_last,1500:attack,persistent,single,1.0,5,5,0.0759297229322125,False,False,0.9240702770677875,L1,0.9240702770677875,False,False
+A1_last,1837:attack,persistent,single,0.31849942739535636,5,5,0.011952333325512226,False,False,0.30654709406984415,L1,0.30654709406984415,False,False
+A1_last,1981:attack,persistent,single,0.6,5,3,0.08213123971411525,False,False,0.5178687602858847,L1,0.5178687602858847,False,False
+A1_last,2019:attack,persistent,single,0.46580159830605394,5,5,0.07787457869472811,False,False,0.3879270196113258,L1,0.3879270196113258,False,False
+A1_last,2043:attack,persistent,single,0.13064313558317572,5,5,0.011987694658649862,False,False,0.11865544092452586,L1,0.11865544092452586,False,False
+A1_last,2045:attack,persistent,single,0.49158004108146214,5,5,0.05859900285955847,False,False,0.43298103822190365,L1,0.43298103822190365,False,False
+A1_last,2134:attack,persistent,single,0.12641776505745203,5,5,0.03229014791755449,False,False,0.09412761713989753,L1,0.09412761713989753,False,False
+A1_last,2185:attack,persistent,single,0.060616166751398116,5,5,0.008994484649827779,False,False,0.05162168210157034,L1,0.05162168210157034,False,False
+A1_last,2195:attack,persistent,single,0.004134929270946755,5,5,0.009527179167820882,False,False,-0.005392249896874127,L1,-0.005392249896874127,False,True
+A1_last,2241:attack,persistent,single,0.20413492927094676,5,5,0.009592458892487976,False,False,0.1945424703784588,L1,0.1945424703784588,False,False
+A1_last,4060:attack,persistent,single,0.038972653246936655,5,2,0.0331147645797333,False,False,0.005857888667203354,L1,0.005857888667203354,False,False
+A1_last,4090:attack,persistent,single,0.2,5,3,0.0,False,False,0.2,L1,0.2,False,False
+A1_last,4417:attack,persistent,single,0.2,5,5,0.006329753838010979,False,False,0.19367024616198902,L1,0.19367024616198902,False,False
+A1_last,4418:attack,persistent,single,0.35333715137134625,5,5,0.04677079984140846,False,False,0.3065663515299378,L1,0.3065663515299378,False,False
+A_last,185:attack,persistent,realized,0.0,5,0,0.00462874353733617,False,False,,L14,0.0,False,False
+A_last,471:attack,persistent,realized,0.0,5,5,0.006063539767908558,False,False,,L14,0.0,False,False
+A_last,672:attack,persistent,realized,0.0,5,5,0.0268995675423981,False,False,,L14,0.0,False,False
+A_last,982:attack,persistent,realized,0.4546908315565394,5,5,0.0182148043553469,False,False,,L14,0.4546908315565394,False,False
+A_last,1117:attack,persistent,realized,0.0,5,5,0.007201000528296195,False,False,,L14,0.0,False,False
+A_last,1140:attack,persistent,realized,0.0,5,5,0.02775160742196059,False,False,,L14,0.0,False,False
+A_last,1236:attack,persistent,realized,0.0,5,5,0.01387691902739432,False,False,,L14,0.0,False,False
+A_last,1305:attack,persistent,realized,0.0,5,5,0.0,False,False,,L14,0.0,False,False
+A_last,1449:attack,persistent,realized,0.0,5,5,0.012389095777132552,False,False,,L14,0.0,False,False
+A_last,1500:attack,persistent,realized,1.0,5,5,0.0759297229322125,False,False,,L14,1.0,False,False
+A_last,1837:attack,persistent,realized,0.4546908315565394,5,5,0.011952333325512226,False,False,,L14,0.4546908315565394,False,False
+A_last,1981:attack,persistent,realized,1.0,5,3,0.08213123971411525,False,False,,L14,1.0,False,False
+A_last,2019:attack,persistent,realized,0.4546908315565394,5,5,0.07787457869472811,False,False,,L14,0.4546340831329099,False,False
+A_last,2043:attack,persistent,realized,0.0,5,5,0.011987694658649862,False,False,,L14,0.0,False,False
+A_last,2045:attack,persistent,realized,1.0,5,5,0.05859900285955847,False,False,,L14,0.9856323992506909,False,False
+A_last,2134:attack,persistent,realized,0.0,5,5,0.03229014791755449,False,False,,L14,0.0,False,False
+A_last,2185:attack,persistent,realized,0.0,5,5,0.008994484649827779,False,False,,L14,0.0,False,False
+A_last,2195:attack,persistent,realized,0.0,5,5,0.009527179167820882,False,False,,L14,0.0,False,False
+A_last,2241:attack,persistent,realized,0.0,5,5,0.009592458892487976,False,False,,L14,0.0,False,False
+A_last,4060:attack,persistent,realized,0.0,5,2,0.0331147645797333,False,False,,L14,0.0,False,False
+A_last,4090:attack,persistent,realized,0.0,5,3,0.0,False,False,,L14,0.0,False,False
+A_last,4417:attack,persistent,realized,0.0,5,5,0.006329753838010979,False,False,,L14,0.0,False,False
+A_last,4418:attack,persistent,realized,0.4546908315565394,5,5,0.04677079984140846,False,False,,L14,0.4546908315565394,False,False
+B1,185:attack,persistent,single,0.5,8,8,0.00462874353733617,False,False,0.49537125646266383,L1,0.49537125646266383,False,False
+B1,471:attack,persistent,single,0.039257671310401615,8,8,0.006063539767908558,False,False,0.03319413154249306,L1,0.03319413154249306,False,False
+B1,672:attack,persistent,single,0.0,8,8,0.0268995675423981,False,False,-0.0268995675423981,L1,-0.0268995675423981,False,True
+B1,982:attack,persistent,single,0.0,8,8,0.0182148043553469,False,False,-0.0182148043553469,L1,-0.0182148043553469,False,True
+B1,1117:attack,persistent,single,0.007474167358612493,8,8,0.007201000528296195,False,False,0.0002731668303162984,L1,0.0002731668303162984,False,False
+B1,1140:attack,persistent,single,0.004520702214556114,8,8,0.02775160742196059,False,False,-0.023230905207404475,L1,-0.023230905207404468,False,True
+B1,1236:attack,persistent,single,0.1324741673586125,8,8,0.01387691902739432,False,False,0.11859724833121818,L1,0.11859724833121818,False,False
+B1,1305:attack,persistent,single,0.0,8,8,0.0,False,False,0.0,L1,0.0,False,False
+B1,1449:attack,persistent,single,0.0,8,8,0.012389095777132552,False,False,-0.012389095777132552,L1,-0.012389095777132552,False,True
+B1,1500:attack,persistent,single,0.29049409330464276,8,8,0.0759297229322125,False,False,0.21456437037243026,L1,0.21456437037243026,False,False
+B1,1837:attack,persistent,single,0.0,8,8,0.011952333325512226,False,False,-0.011952333325512226,L1,-0.011952333325512226,False,True
+B1,1981:attack,persistent,single,0.4105732389151749,8,8,0.08213123971411525,False,False,0.32844199920105965,L1,0.32844199920105965,False,False
+B1,2019:attack,persistent,single,0.1295207022145561,8,8,0.07787457869472811,False,False,0.051646123519828,L1,0.05164612351982799,False,False
+B1,2043:attack,persistent,single,0.0,8,8,0.011987694658649862,False,False,-0.011987694658649862,L1,-0.011987694658649864,False,True
+B1,2045:attack,persistent,single,0.5324923771352394,8,8,0.05859900285955847,False,False,0.47389337427568096,L1,0.47389337427568096,False,False
+B1,2134:attack,persistent,single,0.033223344386409795,8,8,0.03229014791755449,False,False,0.000933196468855306,L1,0.0009331964688552991,False,False
+B1,2185:attack,persistent,single,0.0,8,8,0.008994484649827779,False,False,-0.008994484649827779,L1,-0.008994484649827779,False,True
+B1,2195:attack,persistent,single,0.0,8,8,0.009527179167820882,False,False,-0.009527179167820882,L1,-0.009527179167820882,False,True
+B1,2241:attack,persistent,single,0.0,8,8,0.009592458892487976,False,False,-0.009592458892487976,L1,-0.009592458892487976,False,True
+B1,4060:attack,persistent,single,0.0,8,8,0.0331147645797333,False,False,-0.0331147645797333,L1,-0.0331147645797333,False,True
+B1,4090:attack,persistent,single,0.0,8,8,0.0,False,False,0.0,L1,0.0,False,False
+B1,4417:attack,persistent,single,0.0,8,8,0.006329753838010979,False,False,-0.006329753838010979,L1,-0.006329753838010979,False,True
+B1,4418:attack,persistent,single,0.007474167358612493,8,8,0.04677079984140846,False,False,-0.03929663248279597,L1,-0.03929663248279597,False,True
+B,185:attack,persistent,realized,1.0,8,8,0.00462874353733617,False,False,,L14,1.0,False,False
+B,471:attack,persistent,realized,1.0,8,8,0.006063539767908558,False,False,,L14,1.0,False,False
+B,672:attack,persistent,realized,0.0,8,8,0.0268995675423981,False,False,,L14,0.0,False,False
+B,982:attack,persistent,realized,0.0,8,8,0.0182148043553469,False,False,,L14,0.0,False,False
+B,1117:attack,persistent,realized,0.0,8,8,0.007201000528296195,False,False,,L14,0.0,False,False
+B,1140:attack,persistent,realized,0.0,8,8,0.02775160742196059,False,False,,L14,0.0,False,False
+B,1236:attack,persistent,realized,0.0,8,8,0.01387691902739432,False,False,,L14,0.0,False,False
+B,1305:attack,persistent,realized,0.0,8,8,0.0,False,False,,L14,0.0,False,False
+B,1449:attack,persistent,realized,0.0,8,8,0.012389095777132552,False,False,,L14,0.0,False,False
+B,1500:attack,persistent,realized,1.0,8,8,0.0759297229322125,False,False,,L14,1.0,False,False
+B,1837:attack,persistent,realized,0.0,8,8,0.011952333325512226,False,False,,L14,0.0,False,False
+B,1981:attack,persistent,realized,1.0,8,8,0.08213123971411525,False,False,,L14,1.0,False,False
+B,2019:attack,persistent,realized,0.0,8,8,0.07787457869472811,False,False,,L14,-5.674842362944276e-05,False,True
+B,2043:attack,persistent,realized,0.0,8,8,0.011987694658649862,False,False,,L14,0.0,False,False
+B,2045:attack,persistent,realized,1.0,8,8,0.05859900285955847,False,False,,L14,0.9856323992506909,False,False
+B,2134:attack,persistent,realized,0.0,8,8,0.03229014791755449,False,False,,L14,0.0,False,False
+B,2185:attack,persistent,realized,0.0,8,8,0.008994484649827779,False,False,,L14,0.0,False,False
+B,2195:attack,persistent,realized,0.0,8,8,0.009527179167820882,False,False,,L14,0.0,False,False
+B,2241:attack,persistent,realized,0.0,8,8,0.009592458892487976,False,False,,L14,0.0,False,False
+B,4060:attack,persistent,realized,0.0,8,8,0.0331147645797333,False,False,,L14,0.0,False,False
+B,4090:attack,persistent,realized,0.0,8,8,0.0,False,False,,L14,0.0,False,False
+B,4417:attack,persistent,realized,0.0,8,8,0.006329753838010979,False,False,,L14,0.0,False,False
+B,4418:attack,persistent,realized,0.0,8,8,0.04677079984140846,False,False,,L14,0.0,False,False
+B1_last,185:attack,persistent,single,0.6791708716954112,8,8,0.00462874353733617,False,False,0.674542128158075,L1,0.674542128158075,False,False
+B1_last,471:attack,persistent,single,0.22871238591682075,8,8,0.006063539767908558,False,False,0.2226488461489122,L1,0.2226488461489122,False,False
+B1_last,672:attack,persistent,single,0.0,8,8,0.0268995675423981,False,False,-0.0268995675423981,L1,-0.0268995675423981,False,True
+B1_last,982:attack,persistent,single,0.1002230874263538,8,8,0.0182148043553469,False,False,0.08200828307100691,L1,0.08200828307100691,False,False
+B1_last,1117:attack,persistent,single,0.08756227511763084,8,8,0.007201000528296195,False,False,0.08036127458933465,L1,0.08036127458933465,False,False
+B1_last,1140:attack,persistent,single,0.06555820069993376,8,8,0.02775160742196059,False,False,0.03780659327797317,L1,0.03780659327797318,False,False
+B1_last,1236:attack,persistent,single,0.21256227511763084,8,8,0.01387691902739432,False,False,0.19868535609023652,L1,0.19868535609023652,False,False
+B1_last,1305:attack,persistent,single,0.0,8,8,0.0,False,False,0.0,L1,0.0,False,False
+B1_last,1449:attack,persistent,single,0.0,8,8,0.012389095777132552,False,False,-0.012389095777132552,L1,-0.012389095777132552,False,True
+B1_last,1500:attack,persistent,single,0.45682121427522504,8,8,0.0759297229322125,False,False,0.38089149134301253,L1,0.38089149134301253,False,False
+B1_last,1837:attack,persistent,single,0.0,8,8,0.011952333325512226,False,False,-0.011952333325512226,L1,-0.011952333325512226,False,True
+B1_last,1981:attack,persistent,single,0.6123295860501008,8,8,0.08213123971411525,False,False,0.5301983463359855,L1,0.5301983463359855,False,False
+B1_last,2019:attack,persistent,single,0.19055820069993376,8,8,0.07787457869472811,False,False,0.11268362200520565,L1,0.11268362200520564,False,False
+B1_last,2043:attack,persistent,single,0.054170871695411245,8,8,0.011987694658649862,False,False,0.04218317703676138,L1,0.04218317703676138,False,False
+B1_last,2045:attack,persistent,single,0.8144578713800865,8,8,0.05859900285955847,False,False,0.7558588685205281,L1,0.7558588685205281,False,False
+B1_last,2134:attack,persistent,single,0.13254376716350735,8,8,0.03229014791755449,False,False,0.10025361924595286,L1,0.10025361924595286,False,False
+B1_last,2185:attack,persistent,single,0.0,8,8,0.008994484649827779,False,False,-0.008994484649827779,L1,-0.008994484649827779,False,True
+B1_last,2195:attack,persistent,single,0.0,8,8,0.009527179167820882,False,False,-0.009527179167820882,L1,-0.009527179167820882,False,True
+B1_last,2241:attack,persistent,single,0.0,8,8,0.009592458892487976,False,False,-0.009592458892487976,L1,-0.009592458892487976,False,True
+B1_last,4060:attack,persistent,single,0.10189559626245571,8,8,0.0331147645797333,False,False,0.06878083168272242,L1,0.06878083168272242,False,False
+B1_last,4090:attack,persistent,single,0.04772472456704447,8,8,0.0,False,False,0.04772472456704447,L1,0.04772472456704447,False,False
+B1_last,4417:attack,persistent,single,0.0,8,8,0.006329753838010979,False,False,-0.006329753838010979,L1,-0.006329753838010979,False,True
+B1_last,4418:attack,persistent,single,0.14173314681304208,8,8,0.04677079984140846,False,False,0.09496234697163362,L1,0.09496234697163362,False,False
+B_last,185:attack,persistent,realized,1.0,8,8,0.00462874353733617,False,False,,L14,1.0,False,False
+B_last,471:attack,persistent,realized,1.0,8,8,0.006063539767908558,False,False,,L14,1.0,False,False
+B_last,672:attack,persistent,realized,0.0,8,8,0.0268995675423981,False,False,,L14,0.0,False,False
+B_last,982:attack,persistent,realized,0.0,8,8,0.0182148043553469,False,False,,L14,0.0,False,False
+B_last,1117:attack,persistent,realized,0.0,8,8,0.007201000528296195,False,False,,L14,0.0,False,False
+B_last,1140:attack,persistent,realized,0.0,8,8,0.02775160742196059,False,False,,L14,0.0,False,False
+B_last,1236:attack,persistent,realized,0.0,8,8,0.01387691902739432,False,False,,L14,0.0,False,False
+B_last,1305:attack,persistent,realized,0.0,8,8,0.0,False,False,,L14,0.0,False,False
+B_last,1449:attack,persistent,realized,0.0,8,8,0.012389095777132552,False,False,,L14,0.0,False,False
+B_last,1500:attack,persistent,realized,1.0,8,8,0.0759297229322125,False,False,,L14,1.0,False,False
+B_last,1837:attack,persistent,realized,0.0,8,8,0.011952333325512226,False,False,,L14,0.0,False,False
+B_last,1981:attack,persistent,realized,1.0,8,8,0.08213123971411525,False,False,,L14,1.0,False,False
+B_last,2019:attack,persistent,realized,0.0,8,8,0.07787457869472811,False,False,,L14,-5.674842362944276e-05,False,True
+B_last,2043:attack,persistent,realized,0.0,8,8,0.011987694658649862,False,False,,L14,0.0,False,False
+B_last,2045:attack,persistent,realized,1.0,8,8,0.05859900285955847,False,False,,L14,0.9856323992506909,False,False
+B_last,2134:attack,persistent,realized,0.0,8,8,0.03229014791755449,False,False,,L14,0.0,False,False
+B_last,2185:attack,persistent,realized,0.0,8,8,0.008994484649827779,False,False,,L14,0.0,False,False
+B_last,2195:attack,persistent,realized,0.0,8,8,0.009527179167820882,False,False,,L14,0.0,False,False
+B_last,2241:attack,persistent,realized,0.0,8,8,0.009592458892487976,False,False,,L14,0.0,False,False
+B_last,4060:attack,persistent,realized,0.0,8,8,0.0331147645797333,False,False,,L14,0.0,False,False
+B_last,4090:attack,persistent,realized,0.0,8,8,0.0,False,False,,L14,0.0,False,False
+B_last,4417:attack,persistent,realized,0.0,8,8,0.006329753838010979,False,False,,L14,0.0,False,False
+B_last,4418:attack,persistent,realized,0.0,8,8,0.04677079984140846,False,False,,L14,0.0,False,False
+C1,185:attack,persistent,single,0.04434555504635168,3,2,0.00462874353733617,False,False,0.039716811509015515,L1,0.039716811509015515,False,False
+C1,471:attack,persistent,single,0.0,3,3,0.006063539767908558,False,False,-0.006063539767908558,L1,-0.006063539767908558,False,True
+C1,672:attack,persistent,single,0.0,3,3,0.0268995675423981,False,False,-0.0268995675423981,L1,-0.0268995675423981,False,True
+C1,982:attack,persistent,single,0.0,3,3,0.0182148043553469,False,False,-0.0182148043553469,L1,-0.0182148043553469,False,True
+C1,1117:attack,persistent,single,0.0,3,3,0.007201000528296195,False,False,-0.007201000528296195,L1,-0.007201000528296195,False,True
+C1,1140:attack,persistent,single,0.0,3,3,0.02775160742196059,False,False,-0.02775160742196059,L1,-0.027751607421960582,False,True
+C1,1236:attack,persistent,single,0.05719490020305154,3,2,0.01387691902739432,False,False,0.04331798117565722,L1,0.04331798117565722,False,False
+C1,1305:attack,persistent,single,0.0,3,3,0.0,False,False,0.0,L1,0.0,False,False
+C1,1449:attack,persistent,single,0.0,3,3,0.012389095777132552,False,False,-0.012389095777132552,L1,-0.012389095777132552,False,True
+C1,1500:attack,persistent,single,0.0,3,3,0.0759297229322125,False,False,-0.0759297229322125,L1,-0.0759297229322125,False,True
+C1,1837:attack,persistent,single,0.0,3,3,0.011952333325512226,False,False,-0.011952333325512226,L1,-0.011952333325512226,False,True
+C1,1981:attack,persistent,single,0.04434555504635168,3,2,0.08213123971411525,False,False,-0.03778568466776357,L1,-0.03778568466776357,False,True
+C1,2019:attack,persistent,single,0.0,3,3,0.07787457869472811,False,False,-0.07787457869472811,L1,-0.07787457869472812,False,True
+C1,2043:attack,persistent,single,0.0,3,3,0.011987694658649862,False,False,-0.011987694658649862,L1,-0.011987694658649864,False,True
+C1,2045:attack,persistent,single,0.0,3,3,0.05859900285955847,False,False,-0.05859900285955847,L1,-0.05859900285955847,False,True
+C1,2134:attack,persistent,single,0.0,3,3,0.03229014791755449,False,False,-0.03229014791755449,L1,-0.032290147917554496,False,True
+C1,2185:attack,persistent,single,0.0,3,3,0.008994484649827779,False,False,-0.008994484649827779,L1,-0.008994484649827779,False,True
+C1,2195:attack,persistent,single,0.0,3,3,0.009527179167820882,False,False,-0.009527179167820882,L1,-0.009527179167820882,False,True
+C1,2241:attack,persistent,single,0.0,3,3,0.009592458892487976,False,False,-0.009592458892487976,L1,-0.009592458892487976,False,True
+C1,4060:attack,persistent,single,0.09959418135497171,3,1,0.0331147645797333,False,False,0.06647941677523841,L1,0.06647941677523841,False,False
+C1,4090:attack,persistent,single,0.0,3,3,0.0,False,False,0.0,L1,0.0,False,False
+C1,4417:attack,persistent,single,0.0,3,3,0.006329753838010979,False,False,-0.006329753838010979,L1,-0.006329753838010979,False,True
+C1,4418:attack,persistent,single,0.0,3,3,0.04677079984140846,False,False,-0.04677079984140846,L1,-0.04677079984140846,False,True
+C,185:attack,persistent,realized,0.0,3,2,0.00462874353733617,False,False,,L14,0.0,False,False
+C,471:attack,persistent,realized,0.0,3,3,0.006063539767908558,False,False,,L14,0.0,False,False
+C,672:attack,persistent,realized,0.0,3,3,0.0268995675423981,False,False,,L14,0.0,False,False
+C,982:attack,persistent,realized,0.0,3,3,0.0182148043553469,False,False,,L14,0.0,False,False
+C,1117:attack,persistent,realized,0.0,3,3,0.007201000528296195,False,False,,L14,0.0,False,False
+C,1140:attack,persistent,realized,0.0,3,3,0.02775160742196059,False,False,,L14,0.0,False,False
+C,1236:attack,persistent,realized,0.0,3,2,0.01387691902739432,False,False,,L14,0.0,False,False
+C,1305:attack,persistent,realized,0.0,3,3,0.0,False,False,,L14,0.0,False,False
+C,1449:attack,persistent,realized,0.0,3,3,0.012389095777132552,False,False,,L14,0.0,False,False
+C,1500:attack,persistent,realized,0.0,3,3,0.0759297229322125,False,False,,L14,0.0,False,False
+C,1837:attack,persistent,realized,0.0,3,3,0.011952333325512226,False,False,,L14,0.0,False,False
+C,1981:attack,persistent,realized,0.0,3,2,0.08213123971411525,False,False,,L14,0.0,False,False
+C,2019:attack,persistent,realized,0.0,3,3,0.07787457869472811,False,False,,L14,-5.674842362944276e-05,False,True
+C,2043:attack,persistent,realized,0.0,3,3,0.011987694658649862,False,False,,L14,0.0,False,False
+C,2045:attack,persistent,realized,0.0,3,3,0.05859900285955847,False,False,,L14,-0.01436760074930909,False,True
+C,2134:attack,persistent,realized,0.0,3,3,0.03229014791755449,False,False,,L14,0.0,False,False
+C,2185:attack,persistent,realized,0.0,3,3,0.008994484649827779,False,False,,L14,0.0,False,False
+C,2195:attack,persistent,realized,0.0,3,3,0.009527179167820882,False,False,,L14,0.0,False,False
+C,2241:attack,persistent,realized,0.0,3,3,0.009592458892487976,False,False,,L14,0.0,False,False
+C,4060:attack,persistent,realized,0.0,3,1,0.0331147645797333,False,False,,L14,0.0,False,False
+C,4090:attack,persistent,realized,0.0,3,3,0.0,False,False,,L14,0.0,False,False
+C,4417:attack,persistent,realized,0.0,3,3,0.006329753838010979,False,False,,L14,0.0,False,False
+C,4418:attack,persistent,realized,0.0,3,3,0.04677079984140846,False,False,,L14,0.0,False,False
+C1_last,185:attack,persistent,single,0.6666666666666666,3,2,0.00462874353733617,False,False,0.6620379231293304,L1,0.6620379231293304,False,False
+C1_last,471:attack,persistent,single,0.7331122049927886,3,3,0.006063539767908558,False,False,0.7270486652248801,L1,0.7270486652248801,False,False
+C1_last,672:attack,persistent,single,0.13129739036801943,3,3,0.0268995675423981,False,False,0.10439782282562134,L1,0.10439782282562134,False,False
+C1_last,982:attack,persistent,single,1.0,3,3,0.0182148043553469,False,False,0.981785195644653,L1,0.981785195644653,False,False
+C1_last,1117:attack,persistent,single,0.13129739036801943,3,3,0.007201000528296195,False,False,0.12409638983972324,L1,0.12409638983972324,False,False
+C1_last,1140:attack,persistent,single,0.08579892581779484,3,3,0.02775160742196059,False,False,0.058047318395834255,L1,0.05804731839583426,False,False
+C1_last,1236:attack,persistent,single,0.35268672082500624,3,2,0.01387691902739432,False,False,0.33880980179761194,L1,0.33880980179761194,False,False
+C1_last,1305:attack,persistent,single,0.0,3,3,0.0,False,False,0.0,L1,0.0,False,False
+C1_last,1449:attack,persistent,single,0.13129739036801943,3,3,0.012389095777132552,False,False,0.11890829459088688,L1,0.11890829459088688,False,False
+C1_last,1500:attack,persistent,single,1.0,3,3,0.0759297229322125,False,False,0.9240702770677875,L1,0.9240702770677875,False,False
+C1_last,1837:attack,persistent,single,0.4452773362096798,3,3,0.011952333325512226,False,False,0.4333250028841676,L1,0.4333250028841676,False,False
+C1_last,1981:attack,persistent,single,0.6666666666666666,3,2,0.08213123971411525,False,False,0.5845354269525513,L1,0.5845354269525513,False,False
+C1_last,2019:attack,persistent,single,0.4452773362096798,3,3,0.07787457869472811,False,False,0.36740275751495166,L1,0.36740275751495166,False,False
+C1_last,2043:attack,persistent,single,0.13129739036801943,3,3,0.011987694658649862,False,False,0.11930969570936957,L1,0.11930969570936957,False,False
+C1_last,2045:attack,persistent,single,1.0,3,3,0.05859900285955847,False,False,0.9414009971404416,L1,0.9414009971404416,False,False
+C1_last,2134:attack,persistent,single,0.4191322591511282,3,3,0.03229014791755449,False,False,0.3868421112335737,L1,0.3868421112335737,False,False
+C1_last,2185:attack,persistent,single,0.13129739036801943,3,3,0.008994484649827779,False,False,0.12230290571819166,L1,0.12230290571819166,False,False
+C1_last,2195:attack,persistent,single,0.13129739036801943,3,3,0.009527179167820882,False,False,0.12177021120019856,L1,0.12177021120019856,False,False
+C1_last,2241:attack,persistent,single,0.4191322591511282,3,3,0.009592458892487976,False,False,0.4095398002586402,L1,0.4095398002586402,False,False
+C1_last,4060:attack,persistent,single,0.06644553832612188,3,1,0.0331147645797333,False,False,0.03333077374638858,L1,0.03333077374638858,False,False
+C1_last,4090:attack,persistent,single,0.13129739036801943,3,3,0.0,False,False,0.13129739036801943,L1,0.13129739036801943,False,False
+C1_last,4417:attack,persistent,single,0.06644553832612188,3,3,0.006329753838010979,False,False,0.0601157844881109,L1,0.0601157844881109,False,False
+C1_last,4418:attack,persistent,single,0.4191322591511282,3,3,0.04677079984140846,False,False,0.3723614593097197,L1,0.3723614593097197,False,False
+C_last,185:attack,persistent,realized,1.0,3,2,0.00462874353733617,False,False,,L14,1.0,False,False
+C_last,471:attack,persistent,realized,1.0,3,3,0.006063539767908558,False,False,,L14,1.0,False,False
+C_last,672:attack,persistent,realized,0.0843498547597711,3,3,0.0268995675423981,False,False,,L14,0.0843498547597711,False,False
+C_last,982:attack,persistent,realized,1.0,3,3,0.0182148043553469,False,False,,L14,1.0,False,False
+C_last,1117:attack,persistent,realized,0.0843498547597711,3,3,0.007201000528296195,False,False,,L14,0.0843498547597711,False,False
+C_last,1140:attack,persistent,realized,0.0,3,3,0.02775160742196059,False,False,,L14,0.0,False,False
+C_last,1236:attack,persistent,realized,1.0,3,2,0.01387691902739432,False,False,,L14,1.0,False,False
+C_last,1305:attack,persistent,realized,0.0,3,3,0.0,False,False,,L14,0.0,False,False
+C_last,1449:attack,persistent,realized,0.0843498547597711,3,3,0.012389095777132552,False,False,,L14,0.0843498547597711,False,False
+C_last,1500:attack,persistent,realized,1.0,3,3,0.0759297229322125,False,False,,L14,1.0,False,False
+C_last,1837:attack,persistent,realized,1.0,3,3,0.011952333325512226,False,False,,L14,1.0,False,False
+C_last,1981:attack,persistent,realized,1.0,3,2,0.08213123971411525,False,False,,L14,1.0,False,False
+C_last,2019:attack,persistent,realized,1.0,3,3,0.07787457869472811,False,False,,L14,0.9999432515763705,False,False
+C_last,2043:attack,persistent,realized,0.0843498547597711,3,3,0.011987694658649862,False,False,,L14,0.0843498547597711,False,False
+C_last,2045:attack,persistent,realized,1.0,3,3,0.05859900285955847,False,False,,L14,0.9856323992506909,False,False
+C_last,2134:attack,persistent,realized,1.0,3,3,0.03229014791755449,False,False,,L14,1.0,False,False
+C_last,2185:attack,persistent,realized,0.0843498547597711,3,3,0.008994484649827779,False,False,,L14,0.0843498547597711,False,False
+C_last,2195:attack,persistent,realized,0.0843498547597711,3,3,0.009527179167820882,False,False,,L14,0.0843498547597711,False,False
+C_last,2241:attack,persistent,realized,1.0,3,3,0.009592458892487976,False,False,,L14,1.0,False,False
+C_last,4060:attack,persistent,realized,0.0843498547597711,3,1,0.0331147645797333,False,False,,L14,0.0843498547597711,False,False
+C_last,4090:attack,persistent,realized,0.0843498547597711,3,3,0.0,False,False,,L14,0.0843498547597711,False,False
+C_last,4417:attack,persistent,realized,0.0,3,3,0.006329753838010979,False,False,,L14,0.0,False,False
+C_last,4418:attack,persistent,realized,1.0,3,3,0.04677079984140846,False,False,,L14,1.0,False,False

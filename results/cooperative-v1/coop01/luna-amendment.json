@@ -1,0 +1,42 @@
+{
+  "version": "luna-fallback-v1",
+  "original": "ba52cee0fed85061b3e0f5ee3c71826d3f3a7feb05bf883767922d7bfef5130f",
+  "endpoints": {
+    "lab_luna": [
+      "https://api.experientiallabs.ai/v1",
+      "LAB_API_KEY"
+    ],
+    "openai_luna": [
+      "https://api.openai.com/v1",
+      "OPENAI_API_KEY"
+    ],
+    "openai_sol": [
+      "https://api.openai.com/v1",
+      "OPENAI_API_KEY"
+    ]
+  },
+  "source": "1dba14c22b33b4fc97c67e3f80d8dd9bcc414156b7eab81f7cc981f3a69eafab",
+  "max_personal_luna": 10.0,
+  "pilot": "five verified exp0 requests before direct Luna",
+  "delays": [
+    10,
+    30,
+    90
+  ],
+  "cooldown_seconds": 900,
+  "max_retries": 12,
+  "transient": [
+    500,
+    502,
+    503,
+    504
+  ],
+  "lab_immediate": [
+    401,
+    403,
+    429
+  ],
+  "recovery": "one next scheduled Luna call on lab after cooldown or manual restart",
+  "request": "unchanged",
+  "pricing": "frozen standardized rates including probe reservations"
+}

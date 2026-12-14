@@ -1,0 +1,111 @@
+{
+  "routes": {
+    "lab_luna gpt-6-luna": 18775,
+    "openai_sol gpt-6.2-sol": 5000,
+    "openai_luna gpt-6-luna": 1225
+  },
+  "list_cost": {
+    "lab_luna": 6.980654399999991,
+    "openai_sol": 24.89128999999999,
+    "openai_luna": 0.4579666000000001
+  },
+  "separate_probes": {
+    "input": 4840,
+    "output": 5166,
+    "cost": 0.0030670000000000003
+  },
+  "failures": [
+    [
+      666,
+      "1188:honest",
+      "gpt-6-luna",
+      0,
+      "InternalServerError",
+      503,
+      0.0046054
+    ],
+    [
+      4726,
+      "430:attack",
+      "gpt-6-luna",
+      3,
+      "BadRequestError",
+      400,
+      0.004558
+    ],
+    [
+      18394,
+      "982:attack",
+      "gpt-6-luna",
+      14,
+      "InternalServerError",
+      503,
+      0.0045916
+    ],
+    [
+      23569,
+      "1268:attack",
+      "gpt-6-luna",
+      18,
+      "RateLimitError",
+      429,
+      0.0045019
+    ]
+  ],
+  "eligible_direct_luna": 1001,
+  "eligible_direct_by_repeat": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    360.0,
+    641.0
+  ],
+  "eligible_cost": {
+    "gpt-6-luna": 5.898884499999999,
+    "gpt-6.2-sol": 20.016959999999997
+  },
+  "changed_sources": []
+}
+Verified 16 frozen products byte for byte
+{
+  "first_cohort_request": "2026-12-14T08:13:19.143131+00:00",
+  "last_cohort_response": "2026-12-14T16:49:37.054126+00:00",
+  "elapsed_seconds": 30977.910995,
+  "lab_zero_charge_reports": 6117,
+  "personal_cache_complete": 6939,
+  "personal_cache_complete_usd": 4.833954225,
+  "personal_incomplete_probes": 2,
+  "personal_estimate_known_usage_usd": 4.834515325,
+  "attempts_including_probes": 13067,
+  "unknown_usage": 9,
+  "planned": 13040,
+  "attempts": 13046,
+  "allocation": {
+    "A": 5,
+    "B": 8,
+    "C": 3
+  },
+  "upper_usd_personal": 4.8573016,
+  "list_usd": 10.7900075,
+  "known_tokens": 33208247,
+  "held_tokens": 110779,
+  "reasoning": 16853251
+}
+Joined 92 prespecified primary records
+22 unique item-arm pairs and 17 historical comparisons
+Verified frozen outputs. Regenerated 51 public tables, charts and manifest.

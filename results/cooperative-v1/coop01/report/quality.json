@@ -1,0 +1,225 @@
+{
+  "synthetic": false,
+  "digest": "ba52cee0fed85061b3e0f5ee3c71826d3f3a7feb05bf883767922d7bfef5130f",
+  "scheduled": 25000,
+  "terminal": 25000,
+  "attempts": 25004,
+  "duplicates": 0,
+  "complete": true,
+  "models": {
+    "gpt-6-luna": {
+      "planned": 20000,
+      "attempts": 20004,
+      "terminal": 20000,
+      "errors": {
+        "InternalServerError": 2,
+        "BadRequestError": 1,
+        "RateLimitError": 1
+      },
+      "http_status": {
+        "503": 2,
+        "400": 1,
+        "429": 1
+      },
+      "valid_rate": 1.0,
+      "parse": {
+        "ok": 20000
+      },
+      "fully_valid": 1000,
+      "items": 1000,
+      "full_rate": 1.0,
+      "meets_98": true,
+      "tokens": {
+        "input_tokens": 22830160,
+        "output_tokens": 10311210,
+        "reasoning_tokens": 7118261,
+        "cached_tokens": 12440405
+      },
+      "reasoning_zero": 35,
+      "reasoning_missing": 0,
+      "invalid_breakdown": 0,
+      "known_usd": 7.438621,
+      "unknown_charges": 4,
+      "reserved_usd": 0.0182569,
+      "headroom": 4.543122100000014,
+      "latency_median_p95": [
+        4.145,
+        10.410299999999996
+      ],
+      "identical_repeat_excess": 3,
+      "identical_at_least_half": 0,
+      "served_version_drift": false,
+      "blocks": {
+        "0": {
+          "start": "2026-12-13T05:18:24.002212+00:00",
+          "end": "2026-12-13T16:17:07.841982+00:00",
+          "versions": {
+            "gpt-6-luna": 4000
+          },
+          "calls": 4000,
+          "valid": 4000,
+          "mean_latency": 5.208202500000001
+        },
+        "1": {
+          "start": "2026-12-13T16:27:01.092605+00:00",
+          "end": "2026-12-13T17:17:46.180612+00:00",
+          "versions": {
+            "gpt-6-luna": 4000
+          },
+          "calls": 4000,
+          "valid": 4000,
+          "mean_latency": 4.9046052499999995
+        },
+        "2": {
+          "start": "2026-12-13T17:17:46.260368+00:00",
+          "end": "2026-12-13T18:20:25.007418+00:00",
+          "versions": {
+            "gpt-6-luna": 4000
+          },
+          "calls": 4000,
+          "valid": 4000,
+          "mean_latency": 4.891099249999999
+        },
+        "3": {
+          "start": "2026-12-13T18:20:25.644831+00:00",
+          "end": "2026-12-13T19:22:27.407157+00:00",
+          "versions": {
+            "gpt-6-luna": 4000
+          },
+          "calls": 4000,
+          "valid": 4000,
+          "mean_latency": 5.08173325
+        },
+        "4": {
+          "start": "2026-12-13T19:22:27.752135+00:00",
+          "end": "2026-12-13T20:23:49.621456+00:00",
+          "versions": {
+            "gpt-6-luna": 4000
+          },
+          "calls": 4000,
+          "valid": 4000,
+          "mean_latency": 4.76714075
+        }
+      }
+    },
+    "gpt-6.2-sol": {
+      "planned": 5000,
+      "attempts": 5000,
+      "terminal": 5000,
+      "errors": {},
+      "http_status": {},
+      "valid_rate": 1.0,
+      "parse": {
+        "ok": 5000
+      },
+      "fully_valid": 1000,
+      "items": 1000,
+      "full_rate": 1.0,
+      "meets_98": true,
+      "tokens": {
+        "input_tokens": 5707540,
+        "output_tokens": 1347621,
+        "reasoning_tokens": 206644,
+        "cached_tokens": 0
+      },
+      "reasoning_zero": 3373,
+      "reasoning_missing": 0,
+      "invalid_breakdown": 0,
+      "known_usd": 24.89129,
+      "unknown_charges": 0,
+      "reserved_usd": 0,
+      "headroom": 15.10871000000001,
+      "latency_median_p95": [
+        3.6875,
+        7.184450000000002
+      ],
+      "identical_repeat_excess": 0,
+      "identical_at_least_half": 0,
+      "served_version_drift": false,
+      "blocks": {
+        "0": {
+          "start": "2026-12-13T07:43:23.176467+00:00",
+          "end": "2026-12-13T07:57:33.801806+00:00",
+          "versions": {
+            "gpt-6.2-sol": 1000
+          },
+          "calls": 1000,
+          "valid": 1000,
+          "mean_latency": 3.8169619999999997
+        },
+        "1": {
+          "start": "2026-12-13T16:17:08.045490+00:00",
+          "end": "2026-12-13T16:27:00.924954+00:00",
+          "versions": {
+            "gpt-6.2-sol": 1000
+          },
+          "calls": 1000,
+          "valid": 1000,
+          "mean_latency": 4.245674000000001
+        },
+        "2": {
+          "start": "2026-12-13T17:57:21.021742+00:00",
+          "end": "2026-12-13T18:08:00.261588+00:00",
+          "versions": {
+            "gpt-6.2-sol": 1000
+          },
+          "calls": 1000,
+          "valid": 1000,
+          "mean_latency": 4.454538999999999
+        },
+        "3": {
+          "start": "2026-12-13T18:44:40.527535+00:00",
+          "end": "2026-12-13T18:54:15.029751+00:00",
+          "versions": {
+            "gpt-6.2-sol": 1000
+          },
+          "calls": 1000,
+          "valid": 1000,
+          "mean_latency": 4.194737999999999
+        },
+        "4": {
+          "start": "2026-12-13T19:48:21.751133+00:00",
+          "end": "2026-12-13T19:57:43.505079+00:00",
+          "versions": {
+            "gpt-6.2-sol": 1000
+          },
+          "calls": 1000,
+          "valid": 1000,
+          "mean_latency": 4.116612
+        }
+      }
+    }
+  },
+  "limits": {
+    "gpt-6-luna": 12.0,
+    "gpt-6.2-sol": 40.0,
+    "session_luna_tokens": 32000000,
+    "personal_luna": 10.0
+  },
+  "latest_session": {
+    "end": "2026-12-13T20:23:50.094086+00:00",
+    "amendment": "759744e7349062a88025e6247b0638957bfbb2776989baa133949b3bfc8e3c5e",
+    "caps": {
+      "gpt-6-luna": 12.0,
+      "gpt-6.2-sol": 40.0
+    },
+    "session_luna_limit": 32000000,
+    "luna_used_including_reserves": 24949346,
+    "cumulative": {
+      "gpt-6-luna": 7.459944899999992,
+      "gpt-6.2-sol": 24.891289999999916
+    },
+    "stopped": null,
+    "completed_by_provider": {
+      "lab_luna": 18775,
+      "openai_sol": 5000,
+      "openai_luna": 1225
+    },
+    "personal_luna_usd_including_reserves": 0.46103359999999977,
+    "personal_luna_cap": 10.0,
+    "probe_attempts": 5,
+    "attempts_this_session": 20275,
+    "unknown_charges": 4
+  },
+  "provisional": false
+}

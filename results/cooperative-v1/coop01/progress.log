@@ -1,0 +1,59 @@
+{'end': '2026-12-13T05:42:23.739059+00:00', 'caps': {'gpt-6-luna': 12.0, 'gpt-6.2-sol': 40.0}, 'session_luna_limit': 40000000, 'luna_used_including_reserves': 1116103, 'stopped': 'request error; inspect before explicit resume', 'cumulative': {'gpt-6-luna': 0.25190149999999983}}
+Paused. Inspect status. Resume explicitly with the same digest.
+Batch drained. Switching 4 to 8 workers. Remaining Luna session tokens: 37350999
+{
+  "end": "2026-12-13T08:36:15.123146+00:00",
+  "amendment": "759744e7349062a88025e6247b0638957bfbb2776989baa133949b3bfc8e3c5e",
+  "caps": {
+    "gpt-6-luna": 12.0,
+    "gpt-6.2-sol": 40.0
+  },
+  "session_luna_limit": 37350999,
+  "luna_used_including_reserves": 4440045,
+  "cumulative": {
+    "gpt-6-luna": 1.399216700000003,
+    "gpt-6.2-sol": 4.982476000000016
+  },
+  "stopped": "['permanent error']",
+  "completed_by_provider": {
+    "lab_luna": 3727,
+    "openai_sol": 1000
+  },
+  "personal_luna_usd_including_reserves": 0,
+  "personal_luna_cap": 10.0,
+  "probe_attempts": 0,
+  "attempts_this_session": 3672,
+  "unknown_charges": 2
+}
+Paused: ['permanent error']
+Verified 4727 saved calls. Next pending job is the reviewed lab request.
+Manual retry of attempt 4726 authorized. Original error and reserves retained.
+Retry lab_luna in 10 seconds
+Lab unavailable. Switching to direct Luna for 15 minutes.
+Direct Luna five-call preflight passed.
+Lab recovered. Returning to lab.
+{
+  "end": "2026-12-13T20:23:50.094086+00:00",
+  "amendment": "759744e7349062a88025e6247b0638957bfbb2776989baa133949b3bfc8e3c5e",
+  "caps": {
+    "gpt-6-luna": 12.0,
+    "gpt-6.2-sol": 40.0
+  },
+  "session_luna_limit": 32000000,
+  "luna_used_including_reserves": 24949346,
+  "cumulative": {
+    "gpt-6-luna": 7.459944899999992,
+    "gpt-6.2-sol": 24.891289999999916
+  },
+  "stopped": null,
+  "completed_by_provider": {
+    "lab_luna": 18775,
+    "openai_sol": 5000,
+    "openai_luna": 1225
+  },
+  "personal_luna_usd_including_reserves": 0.46103359999999977,
+  "personal_luna_cap": 10.0,
+  "probe_attempts": 5,
+  "attempts_this_session": 20275,
+  "unknown_charges": 4
+}

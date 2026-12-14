@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470">
+<rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#193448">
+<text x="30" y="30" font-size="19" font-weight="bold">Catch rate at 2% review versus list cost</text>
+<path d="M85 400H650" stroke="#ddd"/><text x="10" y="405">0.0%</text>
+<text x="80" y="422">0.00</text>
+<path d="M85 332H650" stroke="#ddd"/><text x="10" y="337">19.6%</text>
+<text x="193" y="422">1.05</text>
+<path d="M85 264H650" stroke="#ddd"/><text x="10" y="269">39.1%</text>
+<text x="306" y="422">2.11</text>
+<path d="M85 196H650" stroke="#ddd"/><text x="10" y="201">58.7%</text>
+<text x="419" y="422">3.16</text>
+<path d="M85 128H650" stroke="#ddd"/><text x="10" y="133">78.3%</text>
+<text x="532" y="422">4.21</text>
+<path d="M85 60H650" stroke="#ddd"/><text x="10" y="65">97.8%</text>
+<text x="645" y="422">5.27</text>
+<circle cx="121.37180040251062" cy="90.10249691127012" r="4" fill="none" stroke="#4b6679" stroke-width="2"/><text x="670" y="60" fill="#4b6679">L1 89.18% · $0.339</text>
+<circle cx="557.8334052326379" cy="78.18102319150768" r="6" fill="none" stroke="#4b6679" stroke-width="2"/><text x="670" y="94" fill="#4b6679">L13 92.61% · $4.408</text>
+<circle cx="594.2052056351486" cy="78.12993451704688" r="8" fill="none" stroke="#4b6679" stroke-width="2"/><text x="670" y="128" fill="#4b6679">L14 92.62% · $4.748</text>
+<circle cx="598.6363636363636" cy="66.95029718302175" r="4" fill="none" stroke="#a44b16" stroke-width="2"/><text x="670" y="162" fill="#a44b16">S1 95.84% · $4.789</text>
+<circle cx="174.12136503443605" cy="361.35396361615483" r="6" fill="none" stroke="#126a83" stroke-width="2"/><text x="670" y="196" fill="#126a83">A1 11.12% · $0.831</text>
+<circle cx="149.02256771070319" cy="86.19873628908283" r="8" fill="none" stroke="#447237" stroke-width="2"/><text x="670" y="230" fill="#447237">B1 90.30% · $0.597</text>
+<circle cx="229.07520585033154" cy="397.702353482239" r="4" fill="none" stroke="#752e76" stroke-width="2"/><text x="670" y="264" fill="#752e76">C1 0.66% · $1.343</text>
+<circle cx="530.6068251721802" cy="72.5727049616923" r="6" fill="none" stroke="#126a83" stroke-width="2"/><text x="670" y="298" fill="#126a83">A 94.22% · $4.155</text>
+<circle cx="597.1805416856255" cy="74.58146137297024" r="8" fill="none" stroke="#447237" stroke-width="2"/><text x="670" y="332" fill="#447237">B 93.64% · $4.775</text>
+<circle cx="517.2256175509947" cy="398.2961459770159" r="4" fill="none" stroke="#752e76" stroke-width="2"/><text x="670" y="366" fill="#752e76">C 0.49% · $4.030</text>
+<text x="245" y="455">USD per 1,000 submissions</text>
+</g></svg>
